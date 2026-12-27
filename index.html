@@ -1,69 +1,213 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AP Cyber OS</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP City</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;font-family:Arial}
+canvas{display:block}
+#hud{
+ position:fixed;top:18px;left:18px;color:white;
+ background:#101820dd;padding:15px 20px;
+ border:1px solid #ffffff30;border-radius:12px;
+ z-index:2
+}
+#hud h1{margin:0 0 8px;letter-spacing:4px}
+#hud p{font-size:13px;margin:5px 0}
+#status{color:#80e8a0}
+</style>
 </head>
 <body>
-  <!-- Top Bar -->
-  <header class="topbar">
-    <div class="brand">◈ AP CYBER</div>
-    <div class="topbar-right">
-      <span id="user-badge" class="badge">Not logged in</span>
-      <button id="auth-open-btn" class="btn">Log In</button>
-      <button id="logout-btn" class="btn btn-secondary hidden">Log Out</button>
-      <button id="admin-panel-btn" class="btn btn-admin hidden">Admin Panel</button>
-    </div>
-  </header>
+<div id="hud">
+<h1>AP CITY</h1>
+<p>WASD / Arrow Keys — Move</p>
+<p id="status">Loading city...</p>
+</div>
 
-  <!-- Main Workspace -->
-  <main class="workspace">
-    <!-- Browser Window -->
-    <section class="window">
-      <div class="window-header">
-        <span>🌐 Browser</span>
-        <form id="browser-form" class="url-bar">
-          <input id="url-input" type="text" placeholder="Enter URL (e.g. https://en.wikipedia.org)" />
-          <button type="submit" class="btn">Go</button>
-          <a id="open-tab-link" href="https://en.wikipedia.org" target="_blank" rel="noopener" class="btn btn-secondary">New Tab</a>
-        </form>
-      </div>
-      <div class="browser-notice">
-        Some sites block embedding inside iframes. If a page stays blank, click <strong>New Tab</strong>.
-      </div>
-      <iframe id="browser-frame" src="https://en.wikipedia.org" title="Web Browser"></iframe>
-    </section>
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
-    <!-- Admin Panel (Hidden unless role === 'admin') -->
-    <section id="admin-window" class="window hidden">
-      <div class="window-header">
-        <span>🛠️ Admin Panel</span>
-        <button id="close-admin-btn" class="btn btn-secondary">Close</button>
-      </div>
-      <div class="admin-body">
-        <p>Welcome, Admin! Only accounts with <code>role = 'admin'</code> in Supabase can see this panel.</p>
-      </div>
-    </section>
-  </main>
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91b9d8);
+scene.fog=new THREE.Fog(0x91b9d8,45,180);
 
-  <!-- Auth Modal -->
-  <div id="auth-modal" class="modal hidden">
-    <div class="modal-card">
-      <h2>Account Login</h2>
-      <input id="auth-email" type="email" placeholder="Email" />
-      <input id="auth-password" type="password" placeholder="Password" />
-      <p id="auth-msg" class="auth-msg"></p>
-      <div class="modal-actions">
-        <button id="login-submit" class="btn">Log In</button>
-        <button id="signup-submit" class="btn btn-secondary">Sign Up</button>
-        <button id="auth-close-btn" class="btn btn-secondary">Cancel</button>
-      </div>
-    </div>
-  </div>
+const camera=new THREE.PerspectiveCamera(
+65,innerWidth/innerHeight,0.1,500
+);
 
-  <script src="app.js"></script>
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.1;
+document.body.appendChild(renderer.domElement);
+
+// Lighting
+scene.add(new THREE.HemisphereLight(0xddeeff,0x59634a,2));
+
+const sun=new THREE.DirectionalLight(0xffe5bd,3);
+sun.position.set(35,60,25);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+// Ground
+const ground=new THREE.Mesh(
+new THREE.PlaneGeometry(240,240),
+new THREE.MeshStandardMaterial({color:0x52784b})
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+// Roads
+function road(x,z,w,d){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(w,.12,d),
+new THREE.MeshStandardMaterial({color:0x30343a})
+);
+m.position.set(x,.06,z);
+scene.add(m);
+}
+road(0,0,16,240);
+road(0,0,240,16);
+
+// Road markings
+function line(x,z,w,d){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(w,.025,d),
+new THREE.MeshBasicMaterial({color:0xf5e8a0})
+);
+m.position.set(x,.13,z);
+scene.add(m);
+}
+for(let i=-110;i<=110;i+=12){
+line(0,i,.18,5);
+line(i,0,5,.18);
+}
+
+// Buildings
+function building(x,z,w,h,d,color){
+const m=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),
+new THREE.MeshStandardMaterial({
+color,roughness:.8
+})
+);
+m.position.set(x,h/2,z);
+m.castShadow=true;
+m.receiveShadow=true;
+scene.add(m);
+
+// Windows
+for(let y=2;y<h-1;y+=3){
+for(let a=-w/2+1;a<w/2-1;a+=2){
+const windowMesh=new THREE.Mesh(
+new THREE.BoxGeometry(.8,1,.08),
+new THREE.MeshStandardMaterial({
+color:0x8fc6df,
+metalness:.2,
+roughness:.25
+})
+);
+windowMesh.position.set(x+a,y,z+d/2+.05);
+scene.add(windowMesh);
+}
+}
+}
+
+const colors=[0x727e8c,0xa39b8d,0x596d7a,0xb5a58e];
+
+for(let x=-50;x<=50;x+=22){
+for(let z=-50;z<=50;z+=22){
+if(Math.abs(x)<13||Math.abs(z)<13)continue;
+building(
+x,z,12,12+Math.random()*25,12,
+colors[Math.floor(Math.random()*colors.length)]
+);
+}
+}
+
+// Player
+const player=new THREE.Group();
+
+const body=new THREE.Mesh(
+new THREE.CapsuleGeometry(.48,.9,4,8),
+new THREE.MeshStandardMaterial({color:0x1769db})
+);
+body.position.y=1;
+body.castShadow=true;
+player.add(body);
+
+const head=new THREE.Mesh(
+new THREE.SphereGeometry(.3,20,20),
+new THREE.MeshStandardMaterial({color:0xe5b991})
+);
+head.position.y=1.85;
+player.add(head);
+
+player.position.set(4,0,4);
+scene.add(player);
+
+// Keyboard
+const keys={};
+addEventListener("keydown",e=>{
+keys[e.key.toLowerCase()]=true;
+});
+addEventListener("keyup",e=>{
+keys[e.key.toLowerCase()]=false;
+});
+
+// Camera
+camera.position.set(4,7,16);
+
+function animate(){
+requestAnimationFrame(animate);
+
+const speed=.16;
+let moving=false;
+
+if(keys.w||keys.arrowup){
+player.position.z-=speed;moving=true;
+}
+if(keys.s||keys.arrowdown){
+player.position.z+=speed;moving=true;
+}
+if(keys.a||keys.arrowleft){
+player.position.x-=speed;moving=true;
+}
+if(keys.d||keys.arrowright){
+player.position.x+=speed;moving=true;
+}
+
+player.position.x=Math.max(-110,Math.min(110,player.position.x));
+player.position.z=Math.max(-110,Math.min(110,player.position.z));
+
+const target=new THREE.Vector3(
+player.position.x,player.position.y+7,
+player.position.z+12
+);
+camera.position.lerp(target,.08);
+camera.lookAt(player.position.x,1,player.position.z);
+
+renderer.render(scene,camera);
+}
+
+document.getElementById("status").textContent="CITY ONLINE";
+animate();
+
+addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
 </body>
 </html>
