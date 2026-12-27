@@ -7,12 +7,16 @@
 <title>AP City</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;font-family:Arial;color:white}
+body{
+ margin:0;overflow:hidden;background:#101820;
+ font-family:Arial;color:white
+}
 canvas{display:block}
 #hud{
  position:fixed;top:18px;left:18px;z-index:2;
  background:#101820dd;border:1px solid #ffffff35;
- border-radius:14px;padding:16px 20px;backdrop-filter:blur(12px);
+ border-radius:14px;padding:16px 20px;
+ backdrop-filter:blur(12px);pointer-events:none
 }
 #hud h1{margin:0 0 8px;letter-spacing:4px}
 #hud p{font-size:12px;margin:6px 0;color:#d6e3ef}
@@ -30,15 +34,25 @@ button{
  font-weight:bold;cursor:pointer
 }
 #note{font-size:11px;color:#b9c9d8;line-height:1.5}
-#crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;
- background:white;border-radius:50%;opacity:.5;pointer-events:none}
+#lockMessage{
+ position:fixed;left:50%;top:75%;transform:translate(-50%,-50%);
+ background:#101820dd;padding:13px 20px;border-radius:10px;
+ color:white;font-size:13px;pointer-events:none;
+ border:1px solid #ffffff30;text-align:center
+}
+#crosshair{
+ position:fixed;left:50%;top:50%;width:5px;height:5px;
+ background:white;border-radius:50%;opacity:.5;pointer-events:none
+}
 </style>
 </head>
 <body>
+
 <div id="hud">
  <h1>AP CITY</h1>
  <p>WASD / ARROWS — MOVE</p>
- <p>Explore the city</p>
+ <p>CLICK — LOCK MOUSE</p>
+ <p>ESC — UNLOCK MOUSE</p>
  <p id="status">BUILDING CITY...</p>
 </div>
 
@@ -48,9 +62,11 @@ button{
  <p>Public & private rooms</p>
  <button id="mission">MISSIONS</button>
  <button id="phone">PHONE</button>
- <p id="note">Multiplayer connection is the next development step. These buttons are currently previews.</p>
+ <p id="note">Missions, smartphone and multiplayer are planned for upcoming development steps.</p>
 </div>
+
 <div id="crosshair"></div>
+<div id="lockMessage">CLICK THE GAME TO LOCK YOUR MOUSE</div>
 
 <script type="module">
 import * as THREE from
@@ -89,9 +105,11 @@ const grassMat=new THREE.MeshStandardMaterial({color:0x526e4b,roughness:1});
 const roadMat=new THREE.MeshStandardMaterial({color:0x292e35,roughness:.92});
 const sidewalkMat=new THREE.MeshStandardMaterial({color:0xaaa9a1,roughness:1});
 const lineMat=new THREE.MeshBasicMaterial({color:0xf4e5b4});
+
 const buildingMats=[
  0x777f89,0xa69d8e,0x657786,0xb2a58f,0x77736e
 ].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82}));
+
 const windowMat=new THREE.MeshStandardMaterial({
  color:0x8fc9df,metalness:.35,roughness:.22,
  emissive:0x163344,emissiveIntensity:.3
@@ -110,9 +128,6 @@ function box(w,h,d,mat,x,y,z,shadows=true){
 box(500,1,500,grassMat,0,-.6,0,false);
 
 // Roads and sidewalks
-box(18,.15,480,roadMat,0,.02,0,false);
-box(480,.15,18,roadMat,0,.02,0,false);
-
 box(25,.18,480,sidewalkMat,0,.02,0,false);
 box(480,.18,25,sidewalkMat,0,.02,0,false);
 box(18,.2,480,roadMat,0,.12,0,false);
@@ -137,12 +152,12 @@ function building(x,z,w,h,d,index){
  const mat=buildingMats[index%buildingMats.length];
  box(w,h,d,mat,x,h/2,z);
 
- // Roof structure
- box(w*.65,1.2,d*.65,buildingMats[(index+2)%5],x,h+.6,z);
+ box(w*.65,1.2,d*.65,
+ buildingMats[(index+2)%5],x,h+.6,z);
 
- // Windows on front and back
  const floors=Math.floor(h/3);
  const across=Math.max(2,Math.floor(w/2.3));
+
  for(let floor=0;floor<floors;floor++){
   for(let col=0;col<across;col++){
    const wx=x-w/2+1.2+col*((w-2.4)/Math.max(1,across-1));
@@ -151,21 +166,18 @@ function building(x,z,w,h,d,index){
    box(.85,1.25,.08,windowMat,wx,wy,z+d/2+.05,false);
    box(.85,1.25,.08,windowMat,wx,wy,z-d/2-.05,false);
   }
- }
- // Side windows
- for(let floor=0;floor<floors;floor++){
-  for(let side=-1;side<=1;side+=2){
-   box(.08,1.2,.85,windowMat,x+side*(w/2+.05),2+floor*3,z,false);
-  }
+  box(.08,1.2,.85,windowMat,x+w/2+.05,2+floor*3,z,false);
+  box(.08,1.2,.85,windowMat,x-w/2-.05,2+floor*3,z,false);
  }
 }
 
-// City blocks
+// Deterministic city generation
 let seed=8;
 function random(){
  seed=(seed*1664525+1013904223)>>>0;
  return seed/4294967296;
 }
+
 let buildingIndex=0;
 for(let x=-190;x<=190;x+=34){
  for(let z=-190;z<=190;z+=34){
@@ -183,6 +195,7 @@ const leafMats=[
  new THREE.MeshStandardMaterial({color:0x315f3c}),
  new THREE.MeshStandardMaterial({color:0x47784a})
 ];
+
 function tree(x,z){
  box(.65,3,.65,trunkMat,x,1.5,z);
  const leaves=new THREE.Mesh(
@@ -193,6 +206,7 @@ function tree(x,z){
  leaves.castShadow=true;
  scene.add(leaves);
 }
+
 for(let i=-210;i<=210;i+=16){
  if(Math.abs(i)<18)continue;
  tree(i,17);
@@ -202,11 +216,16 @@ for(let i=-210;i<=210;i+=16){
 }
 
 // Park
-box(30,.2,30,new THREE.MeshStandardMaterial({color:0x547f4b}),-43,.05,-43,false);
-for(let i=0;i<12;i++)tree(-54+(i%4)*7,-54+Math.floor(i/4)*7);
+box(30,.2,30,
+ new THREE.MeshStandardMaterial({color:0x547f4b}),
+ -43,.05,-43,false);
+
+for(let i=0;i<12;i++)
+ tree(-54+(i%4)*7,-54+Math.floor(i/4)*7);
 
 // Player
 const player=new THREE.Group();
+
 const body=new THREE.Mesh(
  new THREE.CapsuleGeometry(.48,.95,5,10),
  new THREE.MeshStandardMaterial({color:0x1769db,roughness:.65})
@@ -226,56 +245,121 @@ player.add(head);
 player.position.set(5,0,5);
 scene.add(player);
 
-// Keyboard controls
+// Controls
 const keys={};
+
 addEventListener("keydown",e=>{
  keys[e.key.toLowerCase()]=true;
  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
 });
+
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
-addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
+
+addEventListener("blur",()=>{
+ Object.keys(keys).forEach(k=>keys[k]=false);
+});
+
+// Pointer lock
+let cameraYaw=0;
+let cameraPitch=.28;
+let cameraDistance=17;
+
+renderer.domElement.addEventListener("click",()=>{
+ if(document.pointerLockElement!==renderer.domElement){
+  renderer.domElement.requestPointerLock();
+ }
+});
+
+document.addEventListener("pointerlockchange",()=>{
+ const locked=document.pointerLockElement===renderer.domElement;
+ document.getElementById("lockMessage").style.display=locked?"none":"block";
+ renderer.domElement.style.cursor=locked?"none":"grab";
+});
+
+document.addEventListener("mousemove",e=>{
+ if(document.pointerLockElement!==renderer.domElement)return;
+
+ cameraYaw-=e.movementX*.0025;
+ cameraPitch-=e.movementY*.002;
+ cameraPitch=THREE.MathUtils.clamp(cameraPitch,-.2,.85);
+});
+
+// Zoom while mouse is unlocked
+renderer.domElement.addEventListener("wheel",e=>{
+ if(document.pointerLockElement===renderer.domElement)return;
+ cameraDistance=THREE.MathUtils.clamp(
+  cameraDistance+e.deltaY*.025,6,32
+ );
+},{passive:true});
 
 // Camera
-camera.position.set(5,8,18);
 const clock=new THREE.Clock();
 
 function animate(){
  requestAnimationFrame(animate);
  const dt=Math.min(clock.getDelta(),.05);
- const speed=17*dt;
- let dx=0,dz=0;
 
- if(keys.w||keys.arrowup)dz-=1;
- if(keys.s||keys.arrowdown)dz+=1;
- if(keys.a||keys.arrowleft)dx-=1;
- if(keys.d||keys.arrowright)dx+=1;
+ let forward=0;
+ let sideways=0;
 
- if(dx||dz){
-  const length=Math.hypot(dx,dz);
-  dx/=length;dz/=length;
-  player.position.x+=dx*speed;
-  player.position.z+=dz*speed;
-  player.rotation.y=Math.atan2(dx,dz);
+ if(keys.w||keys.arrowup)forward+=1;
+ if(keys.s||keys.arrowdown)forward-=1;
+ if(keys.a||keys.arrowleft)sideways-=1;
+ if(keys.d||keys.arrowright)sideways+=1;
+
+ const moveLength=Math.hypot(forward,sideways);
+
+ if(moveLength>0){
+  forward/=moveLength;
+  sideways/=moveLength;
+
+  const moveX=(
+   Math.sin(cameraYaw)*forward+
+   Math.cos(cameraYaw)*sideways
+  );
+
+  const moveZ=(
+   Math.cos(cameraYaw)*forward-
+   Math.sin(cameraYaw)*sideways
+  );
+
+  player.position.x+=moveX*17*dt;
+  player.position.z+=moveZ*17*dt;
+
+  player.rotation.y=Math.atan2(moveX,moveZ);
  }
 
  player.position.x=THREE.MathUtils.clamp(player.position.x,-230,230);
  player.position.z=THREE.MathUtils.clamp(player.position.z,-230,230);
 
- const target=new THREE.Vector3(
-  player.position.x+8,player.position.y+8,player.position.z+15
+ const lookAt=new THREE.Vector3(
+  player.position.x,
+  player.position.y+1.5,
+  player.position.z
  );
- camera.position.lerp(target,.075);
- camera.lookAt(player.position.x,1,player.position.z);
+
+ const horizontal=cameraDistance*Math.cos(cameraPitch);
+
+ const target=new THREE.Vector3(
+  player.position.x+Math.sin(cameraYaw)*horizontal,
+  player.position.y+1.5+cameraDistance*Math.sin(cameraPitch),
+  player.position.z+Math.cos(cameraYaw)*horizontal
+ );
+
+ camera.position.lerp(target,.15);
+ camera.lookAt(lookAt);
 
  renderer.render(scene,camera);
 }
 
 document.getElementById("status").textContent="CITY READY";
+
 document.getElementById("mission").onclick=()=>{
- alert("AP City Missions are coming in the next development step!");
+ alert("Missions are coming in the next development step!");
 };
+
 document.getElementById("phone").onclick=()=>{
- alert("Your in-game smartphone is coming in the next development step!");
+ alert("Your smartphone is coming in the next development step!");
 };
 
 animate();
