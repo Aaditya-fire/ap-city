@@ -1,712 +1,1444 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AP CITY | Open World</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AP City</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#111923;color:white;font-family:Arial,sans-serif}
-canvas{display:block}
-.panel{
- position:fixed;z-index:5;background:rgba(12,20,30,.88);
- border:1px solid #ffffff30;border-radius:15px;
- backdrop-filter:blur(16px);padding:16px;
- box-shadow:0 12px 35px #0006
+:root {
+  --glass: rgba(13,20,31,.82);
+  --line: rgba(255,255,255,.13);
+  --blue: #55aaff;
+  --text: #f4f7fb;
+  --muted: #aab6c7;
 }
-#hud{top:18px;left:18px;pointer-events:none}
-#hud h1{margin:0 0 9px;font-size:25px;letter-spacing:6px}
-#hud p{margin:5px 0;font-size:11px;color:#c7d6e5}
-#status{color:#73ffad!important}
-#right{right:18px;top:18px;width:205px}
-#right h3{margin:0 0 10px;letter-spacing:2px}
-button,select,input{
- width:100%;padding:11px;margin:6px 0;border:1px solid #ffffff20;
- border-radius:8px;background:#1b3045;color:white;font-weight:bold
+* { box-sizing:border-box }
+body {
+  margin:0;
+  overflow:hidden;
+  color:var(--text);
+  background:#101923;
+  font-family:Inter,system-ui,Arial,sans-serif;
 }
-button{cursor:pointer;background:#176ce0}
-button:hover{background:#3489fa}
-button.secondary{background:#263747}
-#lockMessage{
- position:fixed;left:50%;top:77%;transform:translate(-50%,-50%);
- background:#101b2ddd;padding:15px 23px;border-radius:10px;
- font-size:13px;pointer-events:none;border:1px solid #ffffff30;
- text-align:center;z-index:3
+button,input,select { font:inherit }
+button {
+  border:1px solid var(--line);
+  background:rgba(255,255,255,.09);
+  color:white;
+  border-radius:10px;
+  padding:10px 14px;
+  cursor:pointer;
+  transition:.18s;
 }
-#crosshair{
- position:fixed;left:50%;top:50%;width:5px;height:5px;
- background:white;border-radius:50%;opacity:.55;pointer-events:none
+button:hover { background:rgba(85,170,255,.25); border-color:#55aaff }
+button.primary { background:#1677d2; border-color:#3699f5 }
+button.danger { background:rgba(210,65,65,.2) }
+input,select {
+  width:100%;
+  padding:11px 12px;
+  border:1px solid var(--line);
+  border-radius:9px;
+  color:white;
+  background:#172332;
+  outline:none;
 }
-#settings{
- display:none;position:fixed;z-index:10;left:50%;top:50%;
- transform:translate(-50%,-50%);width:min(390px,90vw);
- max-height:85vh;overflow:auto
+input:focus,select:focus { border-color:var(--blue) }
+label { display:block; color:var(--muted); font-size:12px; margin:12px 0 6px }
+#game { position:fixed; inset:0 }
+#game canvas { display:block; width:100%; height:100% }
+
+#hud {
+  position:fixed;
+  inset:0;
+  pointer-events:none;
 }
-#settings h2{letter-spacing:3px}
-.setting{font-size:13px;color:#d9e5f0;margin-top:14px}
-.setting label{display:flex;justify-content:space-between}
-input[type=range]{padding:0;accent-color:#398aff}
-#bottom{
- position:fixed;bottom:15px;left:50%;transform:translateX(-50%);
- background:#101b2dcc;border:1px solid #ffffff25;
- padding:9px 16px;border-radius:9px;font-size:11px;color:#c8d8e7;
- pointer-events:none;white-space:nowrap
+#topbar {
+  position:absolute;
+  top:16px; left:16px; right:16px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+}
+.brand {
+  font-size:19px;
+  font-weight:850;
+  letter-spacing:1px;
+  text-shadow:0 2px 12px #000;
+}
+.brand span { color:#55aaff }
+.hud-right { display:flex; gap:8px; align-items:center }
+.hud-right button,.hud-right .pill { pointer-events:auto }
+.pill {
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:30px;
+  padding:9px 13px;
+  font-size:12px;
+  backdrop-filter:blur(14px);
+}
+#leftInfo {
+  position:absolute;
+  left:18px; bottom:20px;
+  padding:14px 16px;
+  background:var(--glass);
+  border:1px solid var(--line);
+  border-radius:14px;
+  backdrop-filter:blur(14px);
+  font-size:12px;
+  line-height:1.8;
+}
+#crosshair {
+  position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%);
+  width:5px; height:5px;
+  border-radius:50%; background:white;
+  opacity:.65;
+}
+#hint {
+  position:absolute; left:50%; bottom:24px;
+  transform:translateX(-50%);
+  background:rgba(0,0,0,.55);
+  padding:9px 14px; border-radius:20px;
+  color:#e9f2ff; font-size:12px;
+}
+#sidebuttons {
+  position:absolute; right:18px; bottom:20px;
+  display:flex; flex-direction:column; gap:8px;
+  pointer-events:auto;
+}
+#sidebuttons button {
+  background:var(--glass);
+  backdrop-filter:blur(12px);
+  min-width:125px;
+}
+#panel {
+  display:none;
+  position:fixed;
+  z-index:5;
+  top:50%; left:50%;
+  transform:translate(-50%,-50%);
+  width:min(570px,calc(100vw - 24px));
+  max-height:85vh;
+  overflow:auto;
+  background:rgba(10,17,27,.96);
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:22px;
+  box-shadow:0 25px 100px #0009;
+  backdrop-filter:blur(24px);
+}
+#panel.open { display:block }
+.panel-head {
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px; margin-bottom:14px;
+}
+.panel-head h2 { margin:0; font-size:21px }
+.muted { color:var(--muted); font-size:13px; line-height:1.5 }
+.stack { display:grid; gap:10px }
+.row { display:flex; gap:8px; align-items:center }
+.row > * { flex:1; min-width:0 }
+.section {
+  border:1px solid var(--line);
+  border-radius:12px;
+  padding:14px;
+  margin:12px 0;
+  background:rgba(255,255,255,.035);
+}
+.lobby {
+  display:flex; justify-content:space-between; align-items:center;
+  gap:12px; padding:12px;
+  border:1px solid var(--line); border-radius:11px;
+  margin:8px 0;
+}
+.lobby strong { display:block; font-size:14px }
+.lobby small { color:var(--muted) }
+#toast {
+  position:fixed; z-index:10; bottom:24px; left:50%;
+  transform:translateX(-50%);
+  background:#101b2b; border:1px solid var(--line);
+  border-radius:12px; padding:12px 16px;
+  display:none; max-width:90vw; font-size:13px;
+}
+#loading {
+  position:fixed; inset:0; z-index:20;
+  display:flex; align-items:center; justify-content:center;
+  background:radial-gradient(circle at 50% 40%,#203d59,#07101b 70%);
+  flex-direction:column; gap:12px;
+}
+#loading h1 { margin:0; font-size:34px; letter-spacing:3px }
+#loading span { color:#9cb5d1; font-size:13px }
+#authStatus { font-size:12px; color:#9db5d0; margin-top:8px }
+#mobileControls {
+  display:none; position:fixed; z-index:3;
+  bottom:100px; left:15px; pointer-events:auto;
+}
+#mobileControls button { width:48px; height:48px; padding:0; margin:3px }
+@media(max-width:700px) {
+  #topbar { top:8px; left:8px; right:8px }
+  .brand { font-size:15px }
+  .hud-right { gap:4px }
+  .hud-right button { padding:8px; font-size:11px }
+  #leftInfo { bottom:12px; left:8px; font-size:10px }
+  #sidebuttons { right:8px; bottom:12px }
+  #sidebuttons button { min-width:94px; padding:8px; font-size:11px }
+  #hint { bottom:83px; white-space:nowrap }
 }
 </style>
 </head>
+
 <body>
+<div id="game"></div>
 
-<div id="hud" class="panel">
- <h1>AP CITY</h1>
- <p>OPEN WORLD EXPERIENCE</p>
- <p>WASD — MOVE</p>
- <p>MOUSE — LOOK AROUND</p>
- <p>CLICK — LOCK MOUSE</p>
- <p>ESC — UNLOCK MOUSE</p>
- <p id="status">GENERATING CITY...</p>
+<div id="loading">
+  <h1>AP <span style="color:#55aaff">CITY</span></h1>
+  <span>Building your city...</span>
 </div>
 
-<div id="right" class="panel">
- <h3>AP CITY</h3>
- <p>OPEN WORLD</p>
- <button id="settingsButton">⚙ SETTINGS</button>
- <button id="mission">MISSIONS</button>
- <button id="phone">SMARTPHONE</button>
- <button class="secondary" id="fullscreen">FULLSCREEN</button>
- <p style="font-size:11px;color:#b9c9d8">
- Graphics Edition<br>Multiplayer features are being built.
- </p>
+<div id="hud">
+  <div id="topbar">
+    <div class="brand">AP <span>CITY</span></div>
+    <div class="hud-right">
+      <div class="pill" id="accountPill">Offline</div>
+      <button onclick="openPanel('account')">Account</button>
+      <button onclick="openPanel('settings')">Settings</button>
+    </div>
+  </div>
+
+  <div id="crosshair"></div>
+  <div id="leftInfo">
+    <strong>AP CITY</strong><br>
+    <span id="playerLabel">Explorer</span><br>
+    <span id="positionLabel">Position: 0, 0</span><br>
+    <span id="worldLabel">Free roam</span>
+  </div>
+
+  <div id="hint">WASD to move · Click to lock mouse · ESC to unlock</div>
+
+  <div id="sidebuttons">
+    <button onclick="openPanel('missions')">🎯 Missions</button>
+    <button onclick="openPanel('phone')">📱 Phone</button>
+    <button onclick="openPanel('garage')">🚗 Garage</button>
+    <button onclick="openPanel('multiplayer')">🌐 Multiplayer</button>
+  </div>
 </div>
 
-<div id="settings" class="panel">
- <h2>SETTINGS</h2>
- <div class="setting">
-  <label>Mouse sensitivity <span id="sensValue">0.25</span></label>
-  <input id="sensitivity" type="range" min="0.05" max="1" step="0.05">
- </div>
- <div class="setting">
-  <label>Camera distance <span id="zoomValue">17</span></label>
-  <input id="zoom" type="range" min="7" max="30" step="1">
- </div>
- <div class="setting">
-  <label>Graphics quality</label>
-  <select id="quality">
-   <option value="low">Low — Chromebook friendly</option>
-   <option value="medium">Medium</option>
-   <option value="high">High</option>
-  </select>
- </div>
- <div class="setting">
-  <label>Shadows</label>
-  <select id="shadows">
-   <option value="on">On</option>
-   <option value="off">Off</option>
-  </select>
- </div>
- <div class="setting">
-  <label>Camera field of view <span id="fovValue">65</span></label>
-  <input id="fov" type="range" min="50" max="90" step="1">
- </div>
- <button id="closeSettings">SAVE & CLOSE</button>
+<div id="panel">
+  <div class="panel-head">
+    <h2 id="panelTitle">AP City</h2>
+    <button onclick="closePanel()">✕</button>
+  </div>
+  <div id="panelContent"></div>
 </div>
 
-<div id="crosshair"></div>
-<div id="lockMessage">CLICK THE GAME TO LOCK YOUR MOUSE</div>
-<div id="bottom">WASD MOVE &nbsp; • &nbsp; MOUSE LOOK &nbsp; • &nbsp; ESC UNLOCK</div>
+<div id="toast"></div>
+
+<div id="mobileControls">
+  <div><button data-key="w">▲</button></div>
+  <div>
+    <button data-key="a">◀</button>
+    <button data-key="s">▼</button>
+    <button data-key="d">▶</button>
+  </div>
+</div>
 
 <script type="module">
-import * as THREE from
-"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-// ---------------- SETTINGS ----------------
+/* =========================================================
+   SUPABASE SETUP — PASTE YOUR TWO VALUES HERE
+   ========================================================= */
 
-const defaults={
- sensitivity:.25,
- zoom:17,
- quality:"medium",
- shadows:"on",
- fov:65
+const SUPABASE_URL = "https://tkupwznkaacdyflqxtio.supabase.co";
+const SUPABASE_KEY = "sb_publishable_4wKoD_4wy6Wtqgt9C_7t-A_6-xdqvy8";
+
+const supabaseReady =
+  SUPABASE_URL.startsWith("https://") &&
+  !SUPABASE_URL.includes("PASTE_") &&
+  SUPABASE_KEY.length > 20 &&
+  !SUPABASE_KEY.includes("PASTE_");
+
+const supabase = supabaseReady
+  ? createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+
+/* =========================================================
+   GAME SETTINGS
+   ========================================================= */
+
+const defaults = {
+  sensitivity: 0.0022,
+  cameraDistance: 8,
+  quality: "High",
+  shadows: true,
+  fov: 70,
+  volume: 70
 };
 
-let saved={};
-try{saved=JSON.parse(localStorage.getItem("apcity-settings")||"{}")}catch{}
-const config={...defaults,...saved};
+let settings = { ...defaults };
 
-const $=id=>document.getElementById(id);
+try {
+  settings = {
+    ...defaults,
+    ...JSON.parse(localStorage.getItem("apcity-settings") || "{}")
+  };
+} catch {}
 
-$("sensitivity").value=config.sensitivity;
-$("zoom").value=config.zoom;
-$("quality").value=config.quality;
-$("shadows").value=config.shadows;
-$("fov").value=config.fov;
-
-function saveSettings(){
- config.sensitivity=Number($("sensitivity").value);
- config.zoom=Number($("zoom").value);
- config.quality=$("quality").value;
- config.shadows=$("shadows").value;
- config.fov=Number($("fov").value);
- localStorage.setItem("apcity-settings",JSON.stringify(config));
- applySettings();
+function saveSettings() {
+  localStorage.setItem("apcity-settings", JSON.stringify(settings));
 }
 
-function updateLabels(){
- $("sensValue").textContent=config.sensitivity.toFixed(2);
- $("zoomValue").textContent=config.zoom;
- $("fovValue").textContent=config.fov;
+let scene, camera, renderer, player;
+let clock = new THREE.Clock();
+let yaw = 0;
+let pitch = 0.22;
+let cameraDistance = settings.cameraDistance;
+let pointerLocked = false;
+let gameStarted = false;
+let currentPanel = null;
+let keys = {};
+let buildings = [];
+let currentUser = null;
+let currentLobby = null;
+let lobbyChannel = null;
+let displayName = localStorage.getItem("apcity-name") || "Explorer";
+let missionCount = Number(localStorage.getItem("apcity-missions") || 0);
+let selectedCar = localStorage.getItem("apcity-car") || "Sport";
+let playerPosition = new THREE.Vector3(0, 0, 0);
+
+const gameEl = document.getElementById("game");
+const panel = document.getElementById("panel");
+const panelTitle = document.getElementById("panelTitle");
+const panelContent = document.getElementById("panelContent");
+const toastEl = document.getElementById("toast");
+
+function toast(message) {
+  toastEl.textContent = message;
+  toastEl.style.display = "block";
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => toastEl.style.display = "none", 3200);
 }
 
-function applySettings(){
- cameraDistance=config.zoom;
- camera.fov=config.fov;
- camera.updateProjectionMatrix();
-
- const quality=config.quality;
- const ratio=quality==="high"?2:quality==="medium"?1.5:1;
- renderer.setPixelRatio(Math.min(devicePixelRatio,ratio));
-
- renderer.shadowMap.enabled=config.shadows==="on"&&quality!=="low";
- sun.castShadow=renderer.shadowMap.enabled;
- sun.shadow.mapSize.set(
-  quality==="high"?2048:1024,
-  quality==="high"?2048:1024
- );
- updateLabels();
+function openPanel(name) {
+  if (pointerLocked) document.exitPointerLock();
+  currentPanel = name;
+  panel.classList.add("open");
+  renderPanel(name);
 }
 
-["sensitivity","zoom","fov","quality","shadows"].forEach(id=>{
- $(id).addEventListener("input",()=>{
-  config.sensitivity=Number($("sensitivity").value);
-  config.zoom=Number($("zoom").value);
-  config.fov=Number($("fov").value);
-  updateLabels();
-  if(id!=="sensitivity")saveSettings();
- });
-});
-
-$("settingsButton").onclick=()=>{$("settings").style.display="block"};
-$("closeSettings").onclick=()=>{
- saveSettings();
- $("settings").style.display="none";
-};
-$("fullscreen").onclick=()=>{
- if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();
- else document.exitFullscreen?.();
-};
-
-updateLabels();
-
-// ---------------- SCENE ----------------
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9dbbd1);
-scene.fog=new THREE.FogExp2(0x9dbbd1,.0027);
-
-const camera=new THREE.PerspectiveCamera(
- config.fov,innerWidth/innerHeight,.1,1100
-);
-
-const renderer=new THREE.WebGLRenderer({
- antialias:true,
- powerPreference:"high-performance"
-});
-
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.25;
-document.body.appendChild(renderer.domElement);
-
-// Sky lighting
-scene.add(new THREE.HemisphereLight(0xd9ecff,0x526047,2.1));
-
-const sun=new THREE.DirectionalLight(0xffe6c5,3.2);
-sun.position.set(-100,140,80);
-sun.castShadow=true;
-sun.shadow.mapSize.set(1024,1024);
-sun.shadow.camera.left=-130;
-sun.shadow.camera.right=130;
-sun.shadow.camera.top=130;
-sun.shadow.camera.bottom=-130;
-sun.shadow.bias=-.0003;
-scene.add(sun);
-
-const fill=new THREE.DirectionalLight(0x9dcaff,.65);
-fill.position.set(80,50,-90);
-scene.add(fill);
-
-// ---------------- MATERIALS ----------------
-
-const mat=(color,roughness=1,metalness=0)=>new THREE.MeshStandardMaterial({
- color,roughness,metalness
-});
-
-const grassMat=mat(0x526b47);
-const roadMat=mat(0x252b31,.95);
-const sidewalkMat=mat(0xa9a99f);
-const curbMat=mat(0x737b80);
-const yellowMat=mat(0xe8bd5d);
-const whiteMat=mat(0xe6e4d9);
-const glassMat=mat(0x6c9eb4,.23,.45);
-const darkGlass=mat(0x263e51,.2,.5);
-const trunkMat=mat(0x60452f);
-const lampMat=mat(0x303c48,.5,.5);
-const lampGlow=new THREE.MeshBasicMaterial({color:0xffe4a2});
-
-const buildingColors=[
- 0x858d96,0xa69e90,0x637b8b,0xb2a68f,
- 0x777d83,0x9babb2,0x77736e,0x66717b
-].map(c=>mat(c,.82));
-
-// ---------------- WORLD HELPERS ----------------
-
-function addBox(w,h,d,material,x,y,z,shadow=true){
- const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
- mesh.position.set(x,y,z);
- mesh.castShadow=shadow;
- mesh.receiveShadow=true;
- scene.add(mesh);
- return mesh;
+function closePanel() {
+  panel.classList.remove("open");
+  currentPanel = null;
 }
 
-function addPlane(w,h,material,x,y,z,rotation=0){
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
- mesh.rotation.x=-Math.PI/2;
- mesh.rotation.z=rotation;
- mesh.position.set(x,y,z);
- scene.add(mesh);
- return mesh;
+function esc(value) {
+  return String(value).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  }[c]));
 }
 
-// Ground
-addBox(800,1,800,grassMat,0,-.65,0,false);
+/* =========================================================
+   THREE.JS WORLD
+   ========================================================= */
 
-// ---------------- PROCEDURAL BUILDINGS ----------------
-
-// Create reusable facade textures with detailed windows.
-function facadeTexture(seed,color){
- const c=document.createElement("canvas");
- c.width=256;c.height=512;
- const ctx=c.getContext("2d");
-
- ctx.fillStyle=color;
- ctx.fillRect(0,0,256,512);
-
- // Building facade panels
- for(let x=0;x<256;x+=32){
-  ctx.fillStyle="rgba(0,0,0,.13)";
-  ctx.fillRect(x,0,3,512);
- }
-
- // Windows
- for(let y=14;y<500;y+=35){
-  for(let x=9;x<250;x+=32){
-   const n=(Math.sin(seed+x*13+y*7)*.5+.5);
-   ctx.fillStyle=n>.68?"#e5d9aa":"#426477";
-   ctx.fillRect(x,y,17,22);
-   ctx.fillStyle="rgba(255,255,255,.24)";
-   ctx.fillRect(x+2,y+2,3,17);
-   ctx.fillStyle="rgba(0,0,0,.25)";
-   ctx.fillRect(x,y+22,17,3);
-  }
- }
- // Floor divisions
- ctx.fillStyle="rgba(0,0,0,.18)";
- for(let y=0;y<512;y+=35)ctx.fillRect(0,y,256,2);
-
- return new THREE.CanvasTexture(c);
+function makeMaterial(color, roughness = 0.85) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    roughness,
+    metalness: 0.05
+  });
 }
 
-const facades=[
- facadeTexture(1,"#858d98"),
- facadeTexture(2,"#9c958a"),
- facadeTexture(3,"#60798a"),
- facadeTexture(4,"#b1a68e"),
- facadeTexture(5,"#6c747d")
-];
-
-facades.forEach(t=>{
- t.colorSpace=THREE.SRGBColorSpace;
- t.wrapS=THREE.RepeatWrapping;
- t.wrapT=THREE.RepeatWrapping;
-});
-
-function building(x,z,w,h,d,index){
- const color=buildingColors[index%buildingColors.length];
-
- // Main structure
- const main=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),
-  [
-   new THREE.MeshStandardMaterial({map:facades[index%facades.length],roughness:.8}),
-   new THREE.MeshStandardMaterial({map:facades[(index+1)%facades.length],roughness:.8}),
-   color,color,
-   new THREE.MeshStandardMaterial({map:facades[(index+2)%facades.length],roughness:.8}),
-   new THREE.MeshStandardMaterial({map:facades[(index+3)%facades.length],roughness:.8})
-  ]
- );
- main.position.set(x,h/2,z);
- main.castShadow=true;
- main.receiveShadow=true;
- scene.add(main);
-
- // Roof ledge
- addBox(w+.6,.6,d+.6,curbMat,x,h+.3,z,false);
-
- // Roof structure
- if(h>35){
-  addBox(w*.55,2,d*.55,color,x,h+1.3,z,false);
-  addBox(1,4,1,lampMat,x,h+4,z,false);
- }
-
- // Ground-floor entrance
- addBox(w*.18,2.7,.15,darkGlass,x,1.4,z+d/2+.09,false);
-
- // Shop sign
- if(h<25){
-  addBox(w*.48,.5,.13,mat(0x1c4054,.4),x,3.6,z+d/2+.12,false);
- }
-}
-
-// ---------------- ROAD NETWORK ----------------
-
-function roadX(x){
- addBox(23,.16,800,sidewalkMat,x,.02,0,false);
- addBox(18,.19,800,roadMat,x,.12,0,false);
- addBox(.25,.025,800,yellowMat,x,.225,0,false);
-
- for(let z=-390;z<400;z+=15){
-  addBox(.16,.025,6,whiteMat,x+4,.23,z,false);
- }
-}
-
-function roadZ(z){
- addBox(800,.16,23,sidewalkMat,0,.02,z,false);
- addBox(800,.19,18,roadMat,0,.12,z,false);
- addBox(800,.025,.25,yellowMat,0,.225,z,false);
-
- for(let x=-390;x<400;x+=15){
-  addBox(6,.025,.16,whiteMat,x,.23,z+4,false);
- }
-}
-
-for(let n=-360;n<=360;n+=90){
- roadX(n);
- roadZ(n);
-}
-
-// ---------------- CITY GENERATION ----------------
-
-let seed=9817;
-function random(){
- seed=(seed*1664525+1013904223)>>>0;
- return seed/4294967296;
-}
-
-let buildingIndex=0;
-
-for(let x=-330;x<=330;x+=45){
- for(let z=-330;z<=330;z+=45){
-  // Leave space around roads
-  if(Math.abs(x%90)<28||Math.abs(z%90)<28)continue;
-
-  const w=25+random()*13;
-  const d=25+random()*13;
-  let h=14+random()*43;
-
-  // Taller buildings downtown
-  if(Math.abs(x)<140&&Math.abs(z)<140)h+=random()*35;
-
-  building(
-   x+(random()-.5)*6,
-   z+(random()-.5)*6,
-   w,h,d,buildingIndex++
+function box(parent, x, y, z, sx, sy, sz, material) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(sx, sy, sz),
+    material
   );
- }
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  parent.add(mesh);
+  return mesh;
 }
 
-// ---------------- TREES ----------------
+function createWindowTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
 
-function tree(x,z,scale=1){
- addBox(.55*scale,3.3*scale,.55*scale,trunkMat,
- x,1.65*scale,z,false);
+  ctx.fillStyle = "#263748";
+  ctx.fillRect(0,0,256,512);
 
- const crown=new THREE.Mesh(
-  new THREE.SphereGeometry(2.2*scale,12,10),
-  mat(random()>.5?0x315d39:0x47764a)
- );
- crown.position.set(x,4*scale,z);
- crown.castShadow=true;
- scene.add(crown);
-
- const crown2=new THREE.Mesh(
-  new THREE.SphereGeometry(1.5*scale,10,8),
-  mat(0x497b4c)
- );
- crown2.position.set(x+.7*scale,4.4*scale,z);
- scene.add(crown2);
-}
-
-for(let i=-360;i<=360;i+=22){
- if(Math.abs(i%90)<20)continue;
- tree(i,13,1);
- tree(i,-13,1);
- tree(13,i,1);
- tree(-13,i,1);
-}
-
-// Park
-addBox(55,.2,55,mat(0x507d4a),-43,.04,-43,false);
-
-for(let i=0;i<20;i++){
- tree(-65+(i%5)*9,-64+Math.floor(i/5)*9,.8);
-}
-
-// ---------------- STREETLIGHTS ----------------
-
-function streetLight(x,z){
- addBox(.28,8,.28,lampMat,x,4,z,false);
- addBox(2,.22,.22,lampMat,x+1,7.8,z,false);
- addBox(.8,.2,.55,lampGlow,x+1.5,7.65,z,false);
-}
-
-for(let n=-330;n<=330;n+=90){
- streetLight(n+14,18);
- streetLight(n-14,-18);
- streetLight(18,n+14);
- streetLight(-18,n-14);
-}
-
-// ---------------- PARKED CARS ----------------
-
-function car(x,z,color,rotation=0){
- const group=new THREE.Group();
- const paint=mat(color,.35,.55);
- const rubber=mat(0x15191d);
- const window=mat(0x385d70,.18,.55);
-
- const base=new THREE.Mesh(new THREE.BoxGeometry(4.5,1.1,2.1),paint);
- base.position.y=.85;
- group.add(base);
-
- const cabin=new THREE.Mesh(new THREE.BoxGeometry(2.3,1,1.8),window);
- cabin.position.set(-.15,1.85,0);
- group.add(cabin);
-
- for(const wx of [-1.5,1.5]){
-  for(const wz of [-1,1]){
-   const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(.43,.43,.22,16),rubber
-   );
-   wheel.rotation.x=Math.PI/2;
-   wheel.position.set(wx,.48,wz);
-   group.add(wheel);
+  for (let y = 12; y < 500; y += 35) {
+    for (let x = 10; x < 250; x += 32) {
+      const lit = Math.random() > 0.35;
+      ctx.fillStyle = lit
+        ? (Math.random() > .5 ? "#f3d9a1" : "#b9d8ed")
+        : "#101f30";
+      ctx.fillRect(x,y,19,22);
+      ctx.fillStyle = "rgba(255,255,255,.12)";
+      ctx.fillRect(x+2,y+2,3,18);
+    }
   }
- }
 
- const frontLight=mat(0xffe8b2);
- const rearLight=mat(0xb52a25);
- for(const zSide of [-.65,.65]){
-  const f=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.3),frontLight);
-  f.position.set(2.26,.9,zSide);
-  group.add(f);
-  const r=new THREE.Mesh(new THREE.BoxGeometry(.12,.22,.3),rearLight);
-  r.position.set(-2.26,.9,zSide);
-  group.add(r);
- }
-
- group.position.set(x,0,z);
- group.rotation.y=rotation;
- group.traverse(o=>{
-  if(o.isMesh){o.castShadow=true;o.receiveShadow=true}
- });
- scene.add(group);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
 
-const carColors=[0x245da1,0xa52e32,0xd4d0c5,0x24272c,0x9b812c,0x38765a];
+function makeBuilding(x, z, width, depth, height, index) {
+  const group = new THREE.Group();
+  group.position.set(x, 0, z);
 
-for(let i=0;i<24;i++){
- const road=-360+Math.floor(random()*9)*90;
- const side=random()>.5?1:-1;
- const x=road+side*15;
- const z=-350+random()*700;
- car(x,z,carColors[i%carColors.length],
-  random()>.5?0:Math.PI/2);
+  const colors = [
+    0x596879, 0x777b7c, 0x4b596a,
+    0x8a8175, 0x48596b, 0x6c747e
+  ];
+  const material = makeMaterial(colors[index % colors.length]);
+  const building = box(
+    group, 0, height / 2, 0,
+    width, height, depth, material
+  );
+
+  const texture = createWindowTexture();
+  const windowMaterial = new THREE.MeshStandardMaterial({
+    map: texture,
+    roughness: .75,
+    emissive: 0x27303a,
+    emissiveIntensity: .18
+  });
+
+  const front = box(
+    group, 0, height / 2, depth / 2 + .012,
+    width * .82, height * .88, .025,
+    windowMaterial
+  );
+  front.castShadow = false;
+
+  // Flat roof details
+  if (height > 15) {
+    box(group, 0, height + .5, 0, width * .3, 1, depth * .3,
+      makeMaterial(0x38424d));
+  }
+
+  scene.add(group);
+  buildings.push({
+    x, z, halfW: width / 2 + 1.3,
+    halfD: depth / 2 + 1.3
+  });
 }
 
-// ---------------- PLAYER ----------------
+function makeTree(x, z, scale = 1) {
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(.18*scale,.28*scale,2.1*scale,7),
+    makeMaterial(0x5a3d28)
+  );
+  trunk.position.set(x,1.05*scale,z);
+  trunk.castShadow = true;
+  scene.add(trunk);
 
-const player=new THREE.Group();
-
-const outfit=mat(0x1769db,.65);
-const skin=mat(0xe2b58f,.8);
-const shoes=mat(0x20252c);
-
-const torso=new THREE.Mesh(
- new THREE.CapsuleGeometry(.48,.95,6,12),outfit
-);
-torso.position.y=1;
-torso.castShadow=true;
-player.add(torso);
-
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(.3,24,20),skin
-);
-head.position.y=1.85;
-head.castShadow=true;
-player.add(head);
-
-for(const side of [-1,1]){
- const leg=new THREE.Mesh(
-  new THREE.BoxGeometry(.3,.7,.38),outfit
- );
- leg.position.set(side*.19,.35,0);
- player.add(leg);
- const foot=new THREE.Mesh(
-  new THREE.BoxGeometry(.32,.17,.5),shoes
- );
- foot.position.set(side*.19,.08,.08);
- player.add(foot);
+  const leaves = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.2*scale,1),
+    makeMaterial(0x276344)
+  );
+  leaves.position.set(x,2.5*scale,z);
+  leaves.castShadow = true;
+  scene.add(leaves);
 }
 
-player.position.set(5,0,5);
-scene.add(player);
+function makeStreetLight(x,z) {
+  const pole = new THREE.Mesh(
+    new THREE.CylinderGeometry(.07,.1,5,8),
+    makeMaterial(0x263342,.4)
+  );
+  pole.position.set(x,2.5,z);
+  scene.add(pole);
 
-// ---------------- CONTROLS ----------------
+  const arm = box(scene,x+.45,4.9,z,.9,.09,.09,makeMaterial(0x263342));
+  const lamp = new THREE.Mesh(
+    new THREE.BoxGeometry(.5,.12,.35),
+    new THREE.MeshStandardMaterial({
+      color:0xffe3a1,
+      emissive:0xffb84d,
+      emissiveIntensity:1.5
+    })
+  );
+  lamp.position.set(x+.85,4.85,z);
+  scene.add(lamp);
+}
 
-const keys={};
+function makePark() {
+  const grass = box(scene,0,.03,-43,48,.08,42,makeMaterial(0x284c3a));
+  grass.receiveShadow = true;
 
-addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
- if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
-});
+  for(let i=0;i<22;i++) {
+    const x = -20 + Math.random()*40;
+    const z = -60 + Math.random()*34;
+    makeTree(x,z,.8+Math.random()*.45);
+  }
 
-addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+  const path = box(scene,0,.09,-43,4,.1,40,makeMaterial(0xb0a38c));
+  path.receiveShadow = true;
+}
 
-addEventListener("blur",()=>{
- Object.keys(keys).forEach(k=>keys[k]=false);
-});
+function makeCar(x,z,color=0x1e7ad1) {
+  const group = new THREE.Group();
+  group.position.set(x,.35,z);
 
-let cameraYaw=0;
-let cameraPitch=.28;
-let cameraDistance=config.zoom;
+  box(group,0,.35,0,2.1,.65,4,makeMaterial(color));
+  box(group,0,.92,-.15,1.65,.65,2.0,makeMaterial(0x233342,.4));
 
-renderer.domElement.style.cursor="grab";
+  const glass = new THREE.MeshStandardMaterial({
+    color:0x172d3e, metalness:.5, roughness:.2
+  });
+  box(group,0,.95,.88,1.5,.5,.035,glass);
+  box(group,0,.95,-1.16,1.5,.5,.035,glass);
+
+  const wheelMat = makeMaterial(0x111317,.9);
+  for(const side of [-1,1]) {
+    for(const front of [-1,1]) {
+      const wheel = new THREE.Mesh(
+        new THREE.CylinderGeometry(.39,.39,.25,16),
+        wheelMat
+      );
+      wheel.rotation.z = Math.PI/2;
+      wheel.position.set(side*1.02,.05,front*1.25);
+      group.add(wheel);
+    }
+  }
+  scene.add(group);
+  return group;
+}
+
+function createWorld() {
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x91b2c7);
+  scene.fog = new THREE.Fog(0x91b2c7, 100, 330);
+
+  camera = new THREE.PerspectiveCamera(
+    settings.fov, innerWidth/innerHeight, .1, 600
+  );
+
+  renderer = new THREE.WebGLRenderer({
+    antialias: settings.quality !== "Low",
+    powerPreference: "high-performance"
+  });
+  renderer.setSize(innerWidth,innerHeight);
+  renderer.setPixelRatio(
+    Math.min(devicePixelRatio, settings.quality === "High" ? 1.7 : 1.2)
+  );
+  renderer.shadowMap.enabled = settings.shadows &&
+    settings.quality !== "Low";
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  gameEl.appendChild(renderer.domElement);
+
+  const hemi = new THREE.HemisphereLight(0xd9edff,0x435342,2.0);
+  scene.add(hemi);
+
+  const sun = new THREE.DirectionalLight(0xffe1b7,3.0);
+  sun.position.set(-65,100,55);
+  sun.castShadow = renderer.shadowMap.enabled;
+  sun.shadow.mapSize.set(
+    settings.quality === "High" ? 2048 : 1024,
+    settings.quality === "High" ? 2048 : 1024
+  );
+  sun.shadow.camera.left = -100;
+  sun.shadow.camera.right = 100;
+  sun.shadow.camera.top = 100;
+  sun.shadow.camera.bottom = -100;
+  scene.add(sun);
+
+  // City ground
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(500,500),
+    makeMaterial(0x37434b)
+  );
+  ground.rotation.x = -Math.PI/2;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  // Roads and sidewalks
+  for(let i=-4;i<=4;i++) {
+    const roadZ = i*36;
+    const roadX = i*36;
+
+    box(scene,0,.035,roadZ,500,.07,13,makeMaterial(0x20262b));
+    box(scene,roadX,.04,0,13,.08,500,makeMaterial(0x20262b));
+
+    for(let d=-240;d<240;d+=12) {
+      box(scene,d,.08,roadZ,5,.025,.14,makeMaterial(0xd7d2b4));
+      box(scene,roadX,.08,d,.14,.025,5,makeMaterial(0xd7d2b4));
+    }
+  }
+
+  // Sidewalk strips
+  for(let i=-4;i<=4;i++) {
+    const p=i*36;
+    for(const side of [-1,1]) {
+      box(scene,0,.11,p+side*8.2,500,.18,2.7,makeMaterial(0x858781));
+      box(scene,p+side*8.2,.11,0,2.7,.18,500,makeMaterial(0x858781));
+    }
+  }
+
+  // City blocks
+  let index=0;
+  for(let gx=-4;gx<=4;gx++) {
+    for(let gz=-4;gz<=4;gz++) {
+      const x=gx*36, z=gz*36;
+      if(Math.abs(x)<25 && z<-20 && z>-70) continue;
+
+      const count = settings.quality === "Low" ? 1 : 2;
+      for(let n=0;n<count;n++) {
+        const bx=x+(n===0?-8:8);
+        const bz=z+(n===0?-8:8);
+        const h=12+Math.random()*settings.quality==="High"?0:0;
+        const height=14+Math.random()*(settings.quality==="High"?48:30);
+        makeBuilding(bx,bz,12+Math.random()*7,12+Math.random()*7,height,index++);
+      }
+    }
+  }
+
+  makePark();
+
+  for(let i=-4;i<=4;i++) {
+    for(let j=-4;j<=4;j++) {
+      makeStreetLight(i*36+10,j*36+10);
+    }
+  }
+
+  // Decorative parked vehicles
+  makeCar(10,10,0x1c70b7);
+  makeCar(-12,12,0xb33f36);
+  makeCar(45,-12,0xd6d8db);
+  makeCar(-45,-12,0x283d60);
+  makeCar(10,82,0x777b82);
+  makeCar(-82,10,0x347b54);
+
+  // Player character
+  player = new THREE.Group();
+
+  const body = new THREE.Mesh(
+    new THREE.CapsuleGeometry(.48,.95,5,10),
+    makeMaterial(0x246ec0,.65)
+  );
+  body.position.y=1.15;
+  body.castShadow=true;
+  player.add(body);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(.32,16,16),
+    makeMaterial(0xd5a47e)
+  );
+  head.position.y=2.05;
+  head.castShadow=true;
+  player.add(head);
+
+  scene.add(player);
+  player.position.copy(playerPosition);
+
+  // Sky sun disc
+  const sunDisc = new THREE.Mesh(
+    new THREE.SphereGeometry(7,20,20),
+    new THREE.MeshBasicMaterial({color:0xffedc4})
+  );
+  sunDisc.position.set(-130,110,-180);
+  scene.add(sunDisc);
+
+  updateQuality();
+}
+
+function updateQuality() {
+  if(!renderer) return;
+  renderer.shadowMap.enabled =
+    settings.shadows && settings.quality !== "Low";
+  renderer.setPixelRatio(
+    Math.min(devicePixelRatio,settings.quality==="High"?1.7:
+      settings.quality==="Medium"?1.3:1)
+  );
+  renderer.shadowMap.needsUpdate=true;
+}
+
+/* =========================================================
+   MOVEMENT AND CAMERA
+   ========================================================= */
+
+function isBlocked(x,z) {
+  // Simple building collision boundary.
+  for(const b of buildings) {
+    if(Math.abs(x-b.x)<b.halfW && Math.abs(z-b.z)<b.halfD) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function movePlayer(dt) {
+  if(!player) return;
+
+  let forwardInput=0;
+  let sideInput=0;
+
+  if(keys.w || keys.arrowup) forwardInput += 1;
+  if(keys.s || keys.arrowdown) forwardInput -= 1;
+  if(keys.d || keys.arrowright) sideInput += 1;
+  if(keys.a || keys.arrowleft) sideInput -= 1;
+
+  const inputLength=Math.hypot(forwardInput,sideInput);
+  if(inputLength>0) {
+    forwardInput/=inputLength;
+    sideInput/=inputLength;
+
+    // W moves AWAY from the camera.
+    // At yaw=0, forward is negative Z.
+    const forwardX=-Math.sin(yaw);
+    const forwardZ=-Math.cos(yaw);
+    const rightX=Math.cos(yaw);
+    const rightZ=-Math.sin(yaw);
+
+    const speed=keys.shift?12:7;
+    const dx=(forwardX*forwardInput+rightX*sideInput)*speed*dt;
+    const dz=(forwardZ*forwardInput+rightZ*sideInput)*speed*dt;
+
+    const nextX=player.position.x+dx;
+    const nextZ=player.position.z+dz;
+
+    if(!isBlocked(nextX,player.position.z)) player.position.x=nextX;
+    if(!isBlocked(player.position.x,nextZ)) player.position.z=nextZ;
+
+    player.rotation.y=yaw;
+  }
+
+  playerPosition.copy(player.position);
+}
+
+function updateCamera() {
+  if(!player || !camera) return;
+
+  const target=player.position.clone();
+  target.y+=1.5;
+
+  const horizontal=Math.cos(pitch)*cameraDistance;
+  const vertical=Math.sin(pitch)*cameraDistance;
+
+  camera.position.set(
+    target.x+Math.sin(yaw)*horizontal,
+    target.y+vertical,
+    target.z+Math.cos(yaw)*horizontal
+  );
+  camera.lookAt(target);
+}
+
+function animate() {
+  requestAnimationFrame(animate);
+  const dt=Math.min(clock.getDelta(),.04);
+
+  if(gameStarted) movePlayer(dt);
+  updateCamera();
+
+  if(renderer && scene && camera) renderer.render(scene,camera);
+
+  if(player) {
+    document.getElementById("positionLabel").textContent =
+      `Position: ${Math.round(player.position.x)}, ${Math.round(player.position.z)}`;
+  }
+}
+
+renderer = null;
+createWorld();
+gameStarted=true;
+animate();
+
+document.getElementById("loading").style.display="none";
 
 renderer.domElement.addEventListener("click",()=>{
- if($("settings").style.display==="block")return;
- if(document.pointerLockElement!==renderer.domElement){
-  renderer.domElement.requestPointerLock?.();
- }
+  if(!currentPanel && !pointerLocked) {
+    renderer.domElement.requestPointerLock?.();
+  }
 });
 
 document.addEventListener("pointerlockchange",()=>{
- const locked=document.pointerLockElement===renderer.domElement;
- $("lockMessage").style.display=locked?"none":"block";
- renderer.domElement.style.cursor=locked?"none":"grab";
+  pointerLocked=document.pointerLockElement===renderer.domElement;
+  document.getElementById("hint").textContent=pointerLocked
+    ? "Mouse locked · ESC to unlock · WASD to move"
+    : "Click the city to lock mouse · ESC to unlock";
 });
 
 document.addEventListener("mousemove",e=>{
- if(document.pointerLockElement!==renderer.domElement)return;
-
- cameraYaw-=e.movementX*config.sensitivity*.01;
- cameraPitch-=e.movementY*config.sensitivity*.008;
- cameraPitch=THREE.MathUtils.clamp(cameraPitch,-.2,.85);
+  if(!pointerLocked) return;
+  yaw-=e.movementX*settings.sensitivity;
+  pitch-=e.movementY*settings.sensitivity;
+  pitch=Math.max(-.1,Math.min(.85,pitch));
 });
 
-renderer.domElement.addEventListener("wheel",e=>{
- if(document.pointerLockElement===renderer.domElement)return;
- cameraDistance=THREE.MathUtils.clamp(
-  cameraDistance+e.deltaY*.025,6,32
- );
- $("zoom").value=cameraDistance;
- config.zoom=cameraDistance;
- updateLabels();
- localStorage.setItem("apcity-settings",JSON.stringify(config));
+document.addEventListener("keydown",e=>{
+  const key=e.key.toLowerCase();
+  keys[key]=true;
+
+  if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) {
+    if(pointerLocked) e.preventDefault();
+  }
+
+  if(key==="escape" && currentPanel) closePanel();
+});
+
+document.addEventListener("keyup",e=>{
+  keys[e.key.toLowerCase()]=false;
+});
+
+document.addEventListener("wheel",e=>{
+  if(currentPanel) return;
+  cameraDistance=Math.max(4,Math.min(16,cameraDistance+e.deltaY*.008));
+  settings.cameraDistance=cameraDistance;
+  saveSettings();
 },{passive:true});
 
-// ---------------- CAMERA AND GAME LOOP ----------------
+window.addEventListener("blur",()=>{ keys={}; });
 
-const clock=new THREE.Clock();
-const smoothCamera=new THREE.Vector3();
+window.addEventListener("resize",()=>{
+  if(!camera || !renderer) return;
+  camera.aspect=innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
 
-function animate(){
- requestAnimationFrame(animate);
+// Touch controls
+document.querySelectorAll("[data-key]").forEach(button=>{
+  const key=button.dataset.key;
+  button.addEventListener("pointerdown",e=>{
+    e.preventDefault(); keys[key]=true;
+  });
+  ["pointerup","pointerleave","pointercancel"].forEach(event=>{
+    button.addEventListener(event,()=>keys[key]=false);
+  });
+});
 
- const dt=Math.min(clock.getDelta(),.05);
-
- let forward=0,sideways=0;
-
- if(keys.w||keys.arrowup)forward++;
- if(keys.s||keys.arrowdown)forward--;
- if(keys.a||keys.arrowleft)sideways--;
- if(keys.d||keys.arrowright)sideways++;
-
- const length=Math.hypot(forward,sideways);
-
- if(length>0){
-  forward/=length;
-  sideways/=length;
-
-  const moveX=
-   Math.sin(cameraYaw)*forward+
-   Math.cos(cameraYaw)*sideways;
-
-  const moveZ=
-   Math.cos(cameraYaw)*forward-
-   Math.sin(cameraYaw)*sideways;
-
-  player.position.x+=moveX*17*dt;
-  player.position.z+=moveZ*17*dt;
-  player.rotation.y=Math.atan2(moveX,moveZ);
- }
-
- player.position.x=THREE.MathUtils.clamp(player.position.x,-380,380);
- player.position.z=THREE.MathUtils.clamp(player.position.z,-380,380);
-
- const lookAt=new THREE.Vector3(
-  player.position.x,player.position.y+1.5,player.position.z
- );
-
- const horizontal=cameraDistance*Math.cos(cameraPitch);
-
- const target=new THREE.Vector3(
-  player.position.x+Math.sin(cameraYaw)*horizontal,
-  player.position.y+1.5+cameraDistance*Math.sin(cameraPitch),
-  player.position.z+Math.cos(cameraYaw)*horizontal
- );
-
- smoothCamera.lerp(target,.12);
- camera.position.copy(smoothCamera);
- camera.lookAt(lookAt);
-
- renderer.render(scene,camera);
+if("ontouchstart" in window) {
+  document.getElementById("mobileControls").style.display="block";
 }
 
-applySettings();
-smoothCamera.set(5,7,22);
+/* =========================================================
+   UI PANELS
+   ========================================================= */
 
-$("status").textContent="CITY READY";
+function renderPanel(name) {
+  const titles = {
+    account:"Account",
+    settings:"Game Settings",
+    missions:"Missions",
+    phone:"Phone",
+    garage:"Garage",
+    multiplayer:"Multiplayer Lobby"
+  };
+  panelTitle.textContent=titles[name] || "AP City";
 
-$("mission").onclick=()=>{
- alert("AP City missions are coming in the next development phase!");
-};
+  if(name==="account") renderAccount();
+  if(name==="settings") renderSettings();
+  if(name==="missions") renderMissions();
+  if(name==="phone") renderPhone();
+  if(name==="garage") renderGarage();
+  if(name==="multiplayer") renderMultiplayer();
+}
 
-$("phone").onclick=()=>{
- alert("The AP City smartphone is coming in the next development phase!");
-};
+function renderAccount() {
+  if(!supabaseReady) {
+    panelContent.innerHTML=`
+      <div class="section">
+        <strong>Supabase isn't configured yet.</strong>
+        <p class="muted">Paste your Project URL and publishable key into the two constants near the top of this file.</p>
+      </div>`;
+    return;
+  }
 
-animate();
+  if(currentUser) {
+    panelContent.innerHTML=`
+      <div class="section">
+        <strong>You're signed in</strong>
+        <p class="muted">${esc(currentUser.email || "Account")}</p>
+        <label>Display name</label>
+        <input id="displayNameInput" maxlength="24" value="${esc(displayName)}">
+        <button class="primary" id="saveNameButton" style="margin-top:10px">Save display name</button>
+        <button class="danger" id="signOutButton" style="margin-top:10px">Sign out</button>
+      </div>`;
+    document.getElementById("saveNameButton").onclick=()=>{
+      const value=document.getElementById("displayNameInput").value.trim();
+      if(value.length<2 || value.length>24) return toast("Use 2 to 24 characters.");
+      displayName=value;
+      localStorage.setItem("apcity-name",displayName);
+      document.getElementById("playerLabel").textContent=displayName;
+      toast("Display name saved on this device.");
+    };
+    document.getElementById("signOutButton").onclick=signOut;
+    return;
+  }
 
-addEventListener("resize",()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
+  panelContent.innerHTML=`
+    <p class="muted">Create an account or sign in to use online lobbies.</p>
+    <label>Email</label>
+    <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
+    <label>Password</label>
+    <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
+    <label>Display name</label>
+    <input id="authName" maxlength="24" value="${esc(displayName)}" placeholder="Your player name">
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="loginButton">Sign in</button>
+      <button id="signupButton">Create account</button>
+    </div>
+    <div id="authStatus"></div>
+    <p class="muted">If email confirmation is enabled in Supabase, confirm your email before signing in.</p>`;
+
+  document.getElementById("loginButton").onclick=()=>authenticate(false);
+  document.getElementById("signupButton").onclick=()=>authenticate(true);
+}
+
+async function authenticate(signup) {
+  const email=document.getElementById("authEmail").value.trim();
+  const password=document.getElementById("authPassword").value;
+  const name=document.getElementById("authName").value.trim();
+  const status=document.getElementById("authStatus");
+
+  if(!email || password.length<6) {
+    status.textContent="Enter a valid email and a password of at least 6 characters.";
+    return;
+  }
+  if(name.length<2 || name.length>24) {
+    status.textContent="Display name must be 2 to 24 characters.";
+    return;
+  }
+
+  status.textContent="Connecting...";
+  try {
+    let result;
+    if(signup) {
+      result=await supabase.auth.signUp({
+        email,password,
+        options:{data:{display_name:name}}
+      });
+    } else {
+      result=await supabase.auth.signInWithPassword({email,password});
+    }
+    if(result.error) throw result.error;
+
+    displayName=name;
+    localStorage.setItem("apcity-name",name);
+
+    if(signup && !result.data.session) {
+      status.textContent="Account created. Check your email for a confirmation link.";
+      return;
+    }
+
+    currentUser=result.data.user;
+    updateAccountUI();
+    toast("You're signed in!");
+    renderPanel("account");
+  } catch(error) {
+    status.textContent=error.message || "Authentication failed.";
+  }
+}
+
+async function signOut() {
+  if(!supabase) return;
+  if(currentLobby) await leaveLobby();
+  const {error}=await supabase.auth.signOut();
+  if(error) return toast(error.message);
+  currentUser=null;
+  updateAccountUI();
+  renderPanel("account");
+  toast("Signed out.");
+}
+
+function updateAccountUI() {
+  document.getElementById("accountPill").textContent =
+    currentUser ? (currentUser.email || "Signed in") : "Guest";
+  document.getElementById("playerLabel").textContent=displayName;
+}
+
+function renderSettings() {
+  panelContent.innerHTML=`
+    <div class="section">
+      <label>Graphics quality</label>
+      <select id="quality">
+        <option ${settings.quality==="Low"?"selected":""}>Low</option>
+        <option ${settings.quality==="Medium"?"selected":""}>Medium</option>
+        <option ${settings.quality==="High"?"selected":""}>High</option>
+      </select>
+
+      <label>Mouse sensitivity: <span id="sensValue">${settings.sensitivity.toFixed(4)}</span></label>
+      <input id="sensitivity" type="range" min=".0005" max=".006" step=".0001" value="${settings.sensitivity}">
+
+      <label>Camera distance: <span id="distanceValue">${settings.cameraDistance}</span></label>
+      <input id="distance" type="range" min="4" max="16" step=".5" value="${settings.cameraDistance}">
+
+      <label>Field of view: <span id="fovValue">${settings.fov}</span></label>
+      <input id="fov" type="range" min="55" max="100" value="${settings.fov}">
+
+      <label>Shadows</label>
+      <select id="shadows">
+        <option value="true" ${settings.shadows?"selected":""}>On</option>
+        <option value="false" ${!settings.shadows?"selected":""}>Off</option>
+      </select>
+
+      <button class="primary" id="saveSettings" style="margin-top:15px">Apply settings</button>
+      <button id="resetSettings" style="margin-top:8px">Reset settings</button>
+    </div>`;
+
+  const bindRange=(id,key,valueId,format=x=>x)=>{
+    document.getElementById(id).oninput=e=>{
+      document.getElementById(valueId).textContent=format(Number(e.target.value));
+    };
+  };
+  bindRange("sensitivity","sensitivity","sensValue",v=>v.toFixed(4));
+  bindRange("distance","cameraDistance","distanceValue");
+  bindRange("fov","fov","fovValue");
+
+  document.getElementById("saveSettings").onclick=()=>{
+    settings.quality=document.getElementById("quality").value;
+    settings.sensitivity=Number(document.getElementById("sensitivity").value);
+    settings.cameraDistance=Number(document.getElementById("distance").value);
+    settings.fov=Number(document.getElementById("fov").value);
+    settings.shadows=document.getElementById("shadows").value==="true";
+    cameraDistance=settings.cameraDistance;
+    camera.fov=settings.fov;
+    camera.updateProjectionMatrix();
+    updateQuality();
+    saveSettings();
+    toast("Settings applied!");
+  };
+
+  document.getElementById("resetSettings").onclick=()=>{
+    settings={...defaults};
+    cameraDistance=settings.cameraDistance;
+    saveSettings();
+    renderSettings();
+    toast("Settings reset. Reload to rebuild the city at this quality.");
+  };
+}
+
+function renderMissions() {
+  panelContent.innerHTML=`
+    <p class="muted">Explore the city and complete activities. Mission progress is currently saved on this device.</p>
+    <div class="section">
+      <strong>🏙️ City Explorer</strong>
+      <p class="muted">Walk around the city and discover the streets.</p>
+      <button class="primary" id="exploreMission">Start exploring</button>
+    </div>
+    <div class="section">
+      <strong>📍 Neighborhood Tour</strong>
+      <p class="muted">Visit the park area north of the starting point.</p>
+      <button id="parkMission">Set park as destination</button>
+    </div>
+    <div class="section">
+      <strong>Completed activities: ${missionCount}</strong>
+      <p class="muted">More mission types can be added as the world expands.</p>
+    </div>`;
+
+  document.getElementById("exploreMission").onclick=()=>{
+    missionCount++;
+    localStorage.setItem("apcity-missions",missionCount);
+    toast("Explorer activity started!");
+    closePanel();
+  };
+  document.getElementById("parkMission").onclick=()=>{
+    player.position.set(0,0,-40);
+    playerPosition.copy(player.position);
+    closePanel();
+    toast("Park destination reached!");
+  };
+}
+
+function renderPhone() {
+  panelContent.innerHTML=`
+    <div class="section">
+      <strong>📱 AP Phone</strong>
+      <p class="muted">Your in-game phone dashboard.</p>
+      <div class="row">
+        <button id="phoneMap">🗺️ Map</button>
+        <button id="phoneProfile">👤 Profile</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="phoneSettings">⚙️ Settings</button>
+        <button id="phoneLobbies">🌐 Lobbies</button>
+      </div>
+    </div>
+    <div class="section">
+      <strong>Player</strong>
+      <p class="muted">${esc(displayName)}</p>
+      <strong>Activities completed</strong>
+      <p class="muted">${missionCount}</p>
+    </div>`;
+
+  document.getElementById("phoneMap").onclick=()=>{
+    closePanel(); toast("You're in the city. Explore with WASD.");
+  };
+  document.getElementById("phoneProfile").onclick=()=>openPanel("account");
+  document.getElementById("phoneSettings").onclick=()=>openPanel("settings");
+  document.getElementById("phoneLobbies").onclick=()=>openPanel("multiplayer");
+}
+
+function renderGarage() {
+  const cars=["Sport","Sedan","SUV","Classic"];
+  panelContent.innerHTML=`
+    <p class="muted">Choose your preferred vehicle style. Vehicles in this build are display props; driving mechanics are not implemented yet.</p>
+    <div class="section">
+      <strong>Selected vehicle: ${esc(selectedCar)}</strong>
+      <div class="stack" style="margin-top:12px">
+        ${cars.map(car=>`
+          <button class="${car===selectedCar?"primary":""}" data-car="${car}">
+            ${car===selectedCar?"✓ ":""}${car}
+          </button>`).join("")}
+      </div>
+    </div>`;
+  panelContent.querySelectorAll("[data-car]").forEach(button=>{
+    button.onclick=()=>{
+      selectedCar=button.dataset.car;
+      localStorage.setItem("apcity-car",selectedCar);
+      renderGarage();
+    };
+  });
+}
+
+/* =========================================================
+   SUPABASE MULTIPLAYER LOBBIES
+   ========================================================= */
+
+async function refreshSession() {
+  if(!supabaseReady) {
+    updateAccountUI();
+    return;
+  }
+
+  const {data,error}=await supabase.auth.getSession();
+  if(error) {
+    toast(error.message);
+    return;
+  }
+  currentUser=data.session?.user || null;
+  updateAccountUI();
+}
+
+function renderMultiplayer() {
+  if(!supabaseReady) {
+    panelContent.innerHTML=`
+      <div class="section">
+        <strong>Supabase connection needed</strong>
+        <p class="muted">Add your Project URL and publishable key at the top of the JavaScript.</p>
+      </div>`;
+    return;
+  }
+
+  if(!currentUser) {
+    panelContent.innerHTML=`
+      <div class="section">
+        <strong>Sign in to play online</strong>
+        <p class="muted">An account is required to create and join online lobbies.</p>
+        <button class="primary" id="goAccount">Open account</button>
+      </div>`;
+    document.getElementById("goAccount").onclick=()=>openPanel("account");
+    return;
+  }
+
+  panelContent.innerHTML=`
+    <p class="muted">Public and private rooms · Up to 32 members per lobby.</p>
+
+    <div class="section">
+      <strong>Create a lobby</strong>
+      <label>Lobby name</label>
+      <input id="lobbyName" maxlength="32" value="${esc(displayName)}'s Lobby">
+      <label>Lobby type</label>
+      <select id="lobbyVisibility">
+        <option value="public">Public</option>
+        <option value="private">Private (invite code)</option>
+      </select>
+      <label>Maximum players</label>
+      <select id="lobbyMax">
+        <option>2</option><option>4</option><option>8</option>
+        <option>16</option><option selected>32</option>
+      </select>
+      <button class="primary" id="createLobby" style="margin-top:12px">Create lobby</button>
+    </div>
+
+    <div class="section">
+      <strong>Join with invite code</strong>
+      <label>Private lobby code</label>
+      <input id="inviteCode" maxlength="16" placeholder="Enter invite code">
+      <button id="joinPrivate" style="margin-top:10px">Join private lobby</button>
+    </div>
+
+    <div class="section">
+      <div class="row">
+        <strong>Public lobbies</strong>
+        <button id="refreshLobbies">Refresh</button>
+      </div>
+      <div id="lobbyList" class="muted">Loading lobbies...</div>
+    </div>
+
+    <div id="currentLobbyArea"></div>`;
+
+  document.getElementById("createLobby").onclick=createLobby;
+  document.getElementById("joinPrivate").onclick=joinPrivateLobby;
+  document.getElementById("refreshLobbies").onclick=loadPublicLobbies;
+
+  loadPublicLobbies();
+  renderCurrentLobby();
+}
+
+async function createLobby() {
+  const name=document.getElementById("lobbyName").value.trim();
+  const visibility=document.getElementById("lobbyVisibility").value;
+  const maxPlayers=Number(document.getElementById("lobbyMax").value);
+
+  if(name.length<2 || name.length>32) {
+    toast("Lobby name must be 2 to 32 characters.");
+    return;
+  }
+
+  try {
+    const {data,error}=await supabase.rpc("apcity_create_lobby",{
+      p_name:name,
+      p_visibility:visibility,
+      p_max_players:maxPlayers,
+      p_display_name:displayName
+    });
+    if(error) throw error;
+
+    // The function returns the new lobby ID and invite code.
+    let lobbyId=null;
+    let inviteCode=null;
+
+    if(Array.isArray(data)) {
+      lobbyId=data[0]?.lobby_id || data[0]?.id;
+      inviteCode=data[0]?.invite_code;
+    } else if(data && typeof data==="object") {
+      lobbyId=data.lobby_id || data.id;
+      inviteCode=data.invite_code;
+    }
+
+    if(!lobbyId) {
+      await loadPublicLobbies();
+      toast("Lobby created. Check the public list or refresh.");
+      return;
+    }
+
+    currentLobby={id:lobbyId,invite_code:inviteCode,visibility};
+    await loadCurrentLobbyFromId();
+    subscribeLobby();
+    renderCurrentLobby();
+    toast(inviteCode ? `Lobby created. Invite code: ${inviteCode}` : "Lobby created!");
+  } catch(error) {
+    toast(error.message || "Could not create lobby.");
+  }
+}
+
+async function joinPrivateLobby() {
+  const code=document.getElementById("inviteCode").value.trim();
+  if(!code) return toast("Enter an invite code.");
+
+  try {
+    const {data,error}=await supabase.rpc("apcity_join_lobby",{
+      p_lobby_id:null,
+      p_invite_code:code,
+      p_display_name:displayName
+    });
+    if(error) throw error;
+
+    currentLobby={id:data,visibility:"private"};
+    await loadCurrentLobbyFromId();
+    subscribeLobby();
+    renderCurrentLobby();
+    toast("Joined private lobby!");
+  } catch(error) {
+    toast(error.message || "Could not join private lobby.");
+  }
+}
+
+async function joinPublicLobby(id) {
+  try {
+    const {data,error}=await supabase.rpc("apcity_join_lobby",{
+      p_lobby_id:id,
+      p_invite_code:null,
+      p_display_name:displayName
+    });
+    if(error) throw error;
+
+    currentLobby={id:data,visibility:"public"};
+    await loadCurrentLobbyFromId();
+    subscribeLobby();
+    renderCurrentLobby();
+    toast("Joined lobby!");
+  } catch(error) {
+    toast(error.message || "Could not join lobby.");
+  }
+}
+
+async function loadPublicLobbies() {
+  const list=document.getElementById("lobbyList");
+  if(!list) return;
+  list.textContent="Loading...";
+
+  try {
+    const {data,error}=await supabase
+      .from("apcity_lobbies")
+      .select("id,name,host_id,max_players,status,created_at")
+      .eq("visibility","public")
+      .eq("status","waiting")
+      .order("created_at",{ascending:false})
+      .limit(30);
+
+    if(error) throw error;
+    if(!data?.length) {
+      list.textContent="No public lobbies yet. Create one!";
+      return;
+    }
+
+    const counts=await Promise.all(data.map(async lobby=>{
+      const result=await supabase
+        .from("apcity_lobby_players")
+        .select("user_id",{count:"exact",head:true})
+        .eq("lobby_id",lobby.id);
+      return [lobby.id,result.count ?? 0];
+    }));
+
+    const countMap=Object.fromEntries(counts);
+
+    list.innerHTML=data.map(lobby=>`
+      <div class="lobby">
+        <div>
+          <strong>${esc(lobby.name)}</strong>
+          <small>${countMap[lobby.id]}/${lobby.max_players} players · Waiting</small>
+        </div>
+        <button class="primary" data-join="${esc(lobby.id)}">Join</button>
+      </div>`).join("");
+
+    list.querySelectorAll("[data-join]").forEach(button=>{
+      button.onclick=()=>joinPublicLobby(button.dataset.join);
+    });
+  } catch(error) {
+    list.textContent=error.message || "Could not load lobbies.";
+  }
+}
+
+async function loadCurrentLobbyFromId() {
+  if(!currentLobby?.id) return;
+  const {data,error}=await supabase
+    .from("apcity_lobbies")
+    .select("*")
+    .eq("id",currentLobby.id)
+    .maybeSingle();
+  if(error) throw error;
+  if(data) currentLobby={...currentLobby,...data};
+}
+
+async function renderCurrentLobby() {
+  const area=document.getElementById("currentLobbyArea");
+  if(!area) return;
+
+  if(!currentLobby) {
+    area.innerHTML="";
+    return;
+  }
+
+  try {
+    const {data:members,error}=await supabase
+      .from("apcity_lobby_players")
+      .select("user_id,display_name,joined_at")
+      .eq("lobby_id",currentLobby.id)
+      .order("joined_at",{ascending:true});
+    if(error) throw error;
+
+    area.innerHTML=`
+      <div class="section">
+        <strong>You're in: ${esc(currentLobby.name || "Lobby")}</strong>
+        <p class="muted">${members.length}/${currentLobby.max_players || 32} players</p>
+        ${currentLobby.visibility==="private" && currentLobby.invite_code
+          ? `<p>Invite code: <strong>${esc(currentLobby.invite_code)}</strong></p>`
+          : ""}
+        <div>${members.map(m=>`
+          <div class="lobby">
+            <span>${esc(m.display_name)} ${m.user_id===currentUser.id?"(You)":""}</span>
+            <small>Player</small>
+          </div>`).join("")}</div>
+        <button class="danger" id="leaveLobby">Leave lobby</button>
+      </div>`;
+
+    document.getElementById("leaveLobby").onclick=leaveLobby;
+  } catch(error) {
+    area.innerHTML=`<p class="muted">${esc(error.message)}</p>`;
+  }
+}
+
+function subscribeLobby() {
+  if(!supabase || !currentLobby?.id) return;
+  if(lobbyChannel) supabase.removeChannel(lobbyChannel);
+
+  lobbyChannel=supabase.channel("apcity-lobby-"+currentLobby.id)
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"apcity_lobby_players",
+      filter:"lobby_id=eq."+currentLobby.id
+    },async()=>{
+      await renderCurrentLobby();
+      await loadPublicLobbies();
+    })
+    .on("postgres_changes",{
+      event:"*",
+      schema:"public",
+      table:"apcity_lobbies",
+      filter:"id=eq."+currentLobby.id
+    },async()=>{
+      await loadCurrentLobbyFromId();
+      await renderCurrentLobby();
+    })
+    .subscribe();
+}
+
+async function leaveLobby() {
+  if(!currentLobby || !currentUser) return;
+
+  try {
+    const {error}=await supabase
+      .from("apcity_lobby_players")
+      .delete()
+      .eq("lobby_id",currentLobby.id)
+      .eq("user_id",currentUser.id);
+    if(error) throw error;
+
+    if(lobbyChannel) {
+      await supabase.removeChannel(lobbyChannel);
+      lobbyChannel=null;
+    }
+
+    currentLobby=null;
+    renderCurrentLobby();
+    await loadPublicLobbies();
+    toast("You left the lobby.");
+  } catch(error) {
+    toast(error.message || "Could not leave lobby.");
+  }
+}
+
+/* =========================================================
+   STARTUP
+   ========================================================= */
+
+await refreshSession();
+
+if(supabaseReady) {
+  supabase.auth.onAuthStateChange((_event,session)=>{
+    currentUser=session?.user || null;
+    updateAccountUI();
+    if(currentPanel==="account") renderAccount();
+    if(currentPanel==="multiplayer") renderMultiplayer();
+  });
+}
+
+updateAccountUI();
+document.getElementById("worldLabel").textContent="Free roam · Online lobby ready";
 </script>
 </body>
 </html>
