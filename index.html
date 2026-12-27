@@ -1,1446 +1,394 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AP City</title>
-
 <style>
-:root {
-  --glass: rgba(13,20,31,.82);
-  --line: rgba(255,255,255,.13);
-  --blue: #55aaff;
-  --text: #f4f7fb;
-  --muted: #aab6c7;
-}
-* { box-sizing:border-box }
-body {
-  margin:0;
-  overflow:hidden;
-  color:var(--text);
-  background:#101923;
-  font-family:Inter,system-ui,Arial,sans-serif;
-}
-button,input,select { font:inherit }
-button {
-  border:1px solid var(--line);
-  background:rgba(255,255,255,.09);
-  color:white;
-  border-radius:10px;
-  padding:10px 14px;
-  cursor:pointer;
-  transition:.18s;
-}
-button:hover { background:rgba(85,170,255,.25); border-color:#55aaff }
-button.primary { background:#1677d2; border-color:#3699f5 }
-button.danger { background:rgba(210,65,65,.2) }
-input,select {
-  width:100%;
-  padding:11px 12px;
-  border:1px solid var(--line);
-  border-radius:9px;
-  color:white;
-  background:#172332;
-  outline:none;
-}
-input:focus,select:focus { border-color:var(--blue) }
-label { display:block; color:var(--muted); font-size:12px; margin:12px 0 6px }
-#game { position:fixed; inset:0 }
-#game canvas { display:block; width:100%; height:100% }
-
-#hud {
-  position:fixed;
-  inset:0;
-  pointer-events:none;
-}
-#topbar {
-  position:absolute;
-  top:16px; left:16px; right:16px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center;
-  gap:10px;
-}
-.brand {
-  font-size:19px;
-  font-weight:850;
-  letter-spacing:1px;
-  text-shadow:0 2px 12px #000;
-}
-.brand span { color:#55aaff }
-.hud-right { display:flex; gap:8px; align-items:center }
-.hud-right button,.hud-right .pill { pointer-events:auto }
-.pill {
-  background:var(--glass);
-  border:1px solid var(--line);
-  border-radius:30px;
-  padding:9px 13px;
-  font-size:12px;
-  backdrop-filter:blur(14px);
-}
-#leftInfo {
-  position:absolute;
-  left:18px; bottom:20px;
-  padding:14px 16px;
-  background:var(--glass);
-  border:1px solid var(--line);
-  border-radius:14px;
-  backdrop-filter:blur(14px);
-  font-size:12px;
-  line-height:1.8;
-}
-#crosshair {
-  position:absolute; left:50%; top:50%;
-  transform:translate(-50%,-50%);
-  width:5px; height:5px;
-  border-radius:50%; background:white;
-  opacity:.65;
-}
-#hint {
-  position:absolute; left:50%; bottom:24px;
-  transform:translateX(-50%);
-  background:rgba(0,0,0,.55);
-  padding:9px 14px; border-radius:20px;
-  color:#e9f2ff; font-size:12px;
-}
-#sidebuttons {
-  position:absolute; right:18px; bottom:20px;
-  display:flex; flex-direction:column; gap:8px;
-  pointer-events:auto;
-}
-#sidebuttons button {
-  background:var(--glass);
-  backdrop-filter:blur(12px);
-  min-width:125px;
-}
-#panel {
-  display:none;
-  position:fixed;
-  z-index:5;
-  top:50%; left:50%;
-  transform:translate(-50%,-50%);
-  width:min(570px,calc(100vw - 24px));
-  max-height:85vh;
-  overflow:auto;
-  background:rgba(10,17,27,.96);
-  border:1px solid var(--line);
-  border-radius:18px;
-  padding:22px;
-  box-shadow:0 25px 100px #0009;
-  backdrop-filter:blur(24px);
-}
-#panel.open { display:block }
-.panel-head {
-  display:flex; align-items:center; justify-content:space-between;
-  gap:12px; margin-bottom:14px;
-}
-.panel-head h2 { margin:0; font-size:21px }
-.muted { color:var(--muted); font-size:13px; line-height:1.5 }
-.stack { display:grid; gap:10px }
-.row { display:flex; gap:8px; align-items:center }
-.row > * { flex:1; min-width:0 }
-.section {
-  border:1px solid var(--line);
-  border-radius:12px;
-  padding:14px;
-  margin:12px 0;
-  background:rgba(255,255,255,.035);
-}
-.lobby {
-  display:flex; justify-content:space-between; align-items:center;
-  gap:12px; padding:12px;
-  border:1px solid var(--line); border-radius:11px;
-  margin:8px 0;
-}
-.lobby strong { display:block; font-size:14px }
-.lobby small { color:var(--muted) }
-#toast {
-  position:fixed; z-index:10; bottom:24px; left:50%;
-  transform:translateX(-50%);
-  background:#101b2b; border:1px solid var(--line);
-  border-radius:12px; padding:12px 16px;
-  display:none; max-width:90vw; font-size:13px;
-}
-#loading {
-  position:fixed; inset:0; z-index:20;
-  display:flex; align-items:center; justify-content:center;
-  background:radial-gradient(circle at 50% 40%,#203d59,#07101b 70%);
-  flex-direction:column; gap:12px;
-}
-#loading h1 { margin:0; font-size:34px; letter-spacing:3px }
-#loading span { color:#9cb5d1; font-size:13px }
-#authStatus { font-size:12px; color:#9db5d0; margin-top:8px }
-#mobileControls {
-  display:none; position:fixed; z-index:3;
-  bottom:100px; left:15px; pointer-events:auto;
-}
-#mobileControls button { width:48px; height:48px; padding:0; margin:3px }
-@media(max-width:700px) {
-  #topbar { top:8px; left:8px; right:8px }
-  .brand { font-size:15px }
-  .hud-right { gap:4px }
-  .hud-right button { padding:8px; font-size:11px }
-  #leftInfo { bottom:12px; left:8px; font-size:10px }
-  #sidebuttons { right:8px; bottom:12px }
-  #sidebuttons button { min-width:94px; padding:8px; font-size:11px }
-  #hint { bottom:83px; white-space:nowrap }
-}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;color:white;font-family:system-ui,Arial}
+canvas{display:block}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid #ffffff30;background:#26374a;color:white;border-radius:9px;padding:10px 14px}
+button:hover{background:#385574}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
+#brand{position:absolute;top:18px;left:20px;background:#101820d9;border:1px solid #ffffff25;padding:14px 18px;border-radius:14px;backdrop-filter:blur(12px)}
+#brand h1{margin:0;font-size:22px;letter-spacing:4px}
+#brand small{color:#9db3c7}
+#status{color:#83e6a3;font-size:12px}
+#controls{position:absolute;bottom:20px;left:20px;background:#101820c9;padding:12px 15px;border-radius:12px;color:#cbd5e1;font-size:12px}
+#buttons{position:absolute;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+#buttons button{min-width:125px;text-align:left;background:#101820dc;backdrop-filter:blur(10px)}
+#speedbox{position:absolute;bottom:20px;right:20px;background:#101820dd;padding:15px 20px;border-radius:14px;text-align:right}
+#speed{font-size:30px;font-weight:800}
+#panel{display:none;position:absolute;inset:0;background:#0009;pointer-events:auto;align-items:center;justify-content:center}
+#panel.open{display:flex}
+#panelbox{width:min(480px,92vw);max-height:80vh;overflow:auto;background:#142234;border:1px solid #ffffff30;border-radius:18px;padding:22px;box-shadow:0 20px 80px #0009}
+#panelbox h2{margin:0 0 16px}
+#panelbox p{color:#c0ccda;line-height:1.5}
+#panelbox button{margin:5px 4px 5px 0}
+#panelbox input{width:100%;padding:11px;background:#0b1420;color:white;border:1px solid #ffffff30;border-radius:8px;margin:7px 0}
+#close{float:right}
+#start{position:fixed;inset:0;background:linear-gradient(#07111acc,#07111aee);z-index:5;display:flex;align-items:center;justify-content:center;text-align:center}
+#startbox{max-width:550px;padding:30px}
+#start h1{font-size:clamp(40px,9vw,76px);letter-spacing:8px;margin:0}
+#start p{color:#bdcbd9;line-height:1.7}
+#start button{background:#2377db;padding:13px 25px;margin:8px}
+#toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);background:#142234ed;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;opacity:.6}
 </style>
 </head>
-
 <body>
-<div id="game"></div>
-
-<div id="loading">
-  <h1>AP <span style="color:#55aaff">CITY</span></h1>
-  <span>Building your city...</span>
-</div>
-
 <div id="hud">
-  <div id="topbar">
-    <div class="brand">AP <span>CITY</span></div>
-    <div class="hud-right">
-      <div class="pill" id="accountPill">Offline</div>
-      <button onclick="openPanel('account')">Account</button>
-      <button onclick="openPanel('settings')">Settings</button>
-    </div>
-  </div>
-
-  <div id="crosshair"></div>
-  <div id="leftInfo">
-    <strong>AP CITY</strong><br>
-    <span id="playerLabel">Explorer</span><br>
-    <span id="positionLabel">Position: 0, 0</span><br>
-    <span id="worldLabel">Free roam</span>
-  </div>
-
-  <div id="hint">WASD to move · Click to lock mouse · ESC to unlock</div>
-
-  <div id="sidebuttons">
-    <button onclick="openPanel('missions')">🎯 Missions</button>
-    <button onclick="openPanel('phone')">📱 Phone</button>
-    <button onclick="openPanel('garage')">🚗 Garage</button>
-    <button onclick="openPanel('multiplayer')">🌐 Multiplayer</button>
-  </div>
+ <div id="brand">
+  <h1>AP CITY</h1>
+  <small>OPEN WORLD EXPERIENCE</small>
+  <p id="status">CITY READY</p>
+ </div>
+ <div id="buttons">
+  <button onclick="openPanel('phone')">📱 Phone</button>
+  <button onclick="openPanel('missions')">📋 Missions</button>
+  <button onclick="openPanel('garage')">🚘 Garage</button>
+  <button onclick="openPanel('settings')">⚙ Settings</button>
+  <button onclick="openPanel('account')">👤 Account</button>
+  <button onclick="openPanel('multiplayer')">🌐 Multiplayer</button>
+ </div>
+ <div id="controls">WASD Move / Drive<br>Mouse Look · Click to lock mouse<br>F Enter / Exit car · Shift Sprint<br>ESC Unlock mouse</div>
+ <div id="speedbox"><div id="speed">0</div><small id="vehiclelabel">ON FOOT</small></div>
+ <div id="crosshair"></div>
+ <div id="toast"></div>
 </div>
 
 <div id="panel">
-  <div class="panel-head">
-    <h2 id="panelTitle">AP City</h2>
-    <button onclick="closePanel()">✕</button>
-  </div>
-  <div id="panelContent"></div>
+ <div id="panelbox">
+  <button id="close" onclick="closePanel()">✕</button>
+  <div id="panelcontent"></div>
+ </div>
 </div>
 
-<div id="toast"></div>
-
-<div id="mobileControls">
-  <div><button data-key="w">▲</button></div>
-  <div>
-    <button data-key="a">◀</button>
-    <button data-key="s">▼</button>
-    <button data-key="d">▶</button>
-  </div>
+<div id="start">
+ <div id="startbox">
+  <h1>AP CITY</h1>
+  <p>A living city to explore. Walk the streets, drive around, discover locations, and complete activities.</p>
+  <button onclick="startGame()">ENTER CITY</button>
+  <p><small>Best experienced on a computer with a keyboard and mouse.</small></p>
+ </div>
 </div>
 
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
-/* =========================================================
-   SUPABASE SETUP — PASTE YOUR TWO VALUES HERE
-   ========================================================= */
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x91b8d2);
+scene.fog=new THREE.Fog(0x91b8d2,100,420);
 
-const SUPABASE_URL = "https://tkupwznkaacdyflqxtio.supabase.co";
-const SUPABASE_KEY = "sb_publishable_4wKoD_4wy6Wtqgt9C_7t-A_6-xdqvy8";
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,800);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+document.body.appendChild(renderer.domElement);
 
-const supabaseReady =
-  SUPABASE_URL.startsWith("https://") &&
-  !SUPABASE_URL.includes("PASTE_") &&
-  SUPABASE_KEY.length > 20 &&
-  !SUPABASE_KEY.includes("PASTE_");
+scene.add(new THREE.HemisphereLight(0xdceeff,0x53604c,2));
+const sun=new THREE.DirectionalLight(0xffe2b5,3);
+sun.position.set(-100,150,80);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-150;
+sun.shadow.camera.right=150;
+sun.shadow.camera.top=150;
+sun.shadow.camera.bottom=-150;
+scene.add(sun);
 
-const supabase = supabaseReady
-  ? createClient(SUPABASE_URL, SUPABASE_KEY)
-  : null;
+const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(650,650),mat(0x536c4c));
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
 
-/* =========================================================
-   GAME SETTINGS
-   ========================================================= */
-
-const defaults = {
-  sensitivity: 0.0022,
-  cameraDistance: 8,
-  quality: "High",
-  shadows: true,
-  fov: 70,
-  volume: 70
-};
-
-let settings = { ...defaults };
-
-try {
-  settings = {
-    ...defaults,
-    ...JSON.parse(localStorage.getItem("apcity-settings") || "{}")
-  };
-} catch {}
-
-function saveSettings() {
-  localStorage.setItem("apcity-settings", JSON.stringify(settings));
+const buildings=[];
+const obstacles=[];
+function box(w,h,d,material,x,y,z,cast=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+ m.position.set(x,y,z);
+ m.castShadow=cast;m.receiveShadow=true;
+ scene.add(m);
+ return m;
+}
+function road(x,z,w,d){
+ box(w,.12,d,mat(0x292e35),x,.04,z,false);
+}
+road(0,0,650,23);
+road(0,0,23,650);
+for(let i=-300;i<=300;i+=12){
+ box(.18,.025,5,mat(0xe9d99a),0,.12,i,false);
+ box(5,.025,.18,mat(0xe9d99a),i,.12,0,false);
+}
+for(let i=-300;i<=300;i+=23){
+ box(.25,.03,1.8,mat(0xffffff),-5,.13,i,false);
+ box(.25,.03,1.8,mat(0xffffff),5,.13,i,false);
+ box(1.8,.03,.25,mat(0xffffff),i,.13,-5,false);
+ box(1.8,.03,.25,mat(0xffffff),i,.13,5,false);
 }
 
-let scene, camera, renderer, player;
-let clock = new THREE.Clock();
-let yaw = 0;
-let pitch = 0.22;
-let cameraDistance = settings.cameraDistance;
-let pointerLocked = false;
-let gameStarted = false;
-let currentPanel = null;
-let keys = {};
-let buildings = [];
-let currentUser = null;
-let currentLobby = null;
-let lobbyChannel = null;
-let displayName = localStorage.getItem("apcity-name") || "Explorer";
-let missionCount = Number(localStorage.getItem("apcity-missions") || 0);
-let selectedCar = localStorage.getItem("apcity-car") || "Sport";
-let playerPosition = new THREE.Vector3(0, 0, 0);
-
-const gameEl = document.getElementById("game");
-const panel = document.getElementById("panel");
-const panelTitle = document.getElementById("panelTitle");
-const panelContent = document.getElementById("panelContent");
-const toastEl = document.getElementById("toast");
-
-function toast(message) {
-  toastEl.textContent = message;
-  toastEl.style.display = "block";
-  clearTimeout(toast.timer);
-  toast.timer = setTimeout(() => toastEl.style.display = "none", 3200);
-}
-
-function openPanel(name) {
-  if (pointerLocked) document.exitPointerLock();
-  currentPanel = name;
-  panel.classList.add("open");
-  renderPanel(name);
-}
-
-function closePanel() {
-  panel.classList.remove("open");
-  currentPanel = null;
-}
-
-function esc(value) {
-  return String(value).replace(/[&<>"']/g, c => ({
-    "&":"&amp;", "<":"&lt;", ">":"&gt;",
-    '"':"&quot;", "'":"&#39;"
-  }[c]));
-}
-
-/* =========================================================
-   THREE.JS WORLD
-   ========================================================= */
-
-function makeMaterial(color, roughness = 0.85) {
-  return new THREE.MeshStandardMaterial({
-    color,
-    roughness,
-    metalness: 0.05
-  });
-}
-
-function box(parent, x, y, z, sx, sy, sz, material) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(sx, sy, sz),
-    material
-  );
-  mesh.position.set(x, y, z);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  parent.add(mesh);
-  return mesh;
-}
-
-function createWindowTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 512;
-  const ctx = canvas.getContext("2d");
-
-  ctx.fillStyle = "#263748";
-  ctx.fillRect(0,0,256,512);
-
-  for (let y = 12; y < 500; y += 35) {
-    for (let x = 10; x < 250; x += 32) {
-      const lit = Math.random() > 0.35;
-      ctx.fillStyle = lit
-        ? (Math.random() > .5 ? "#f3d9a1" : "#b9d8ed")
-        : "#101f30";
-      ctx.fillRect(x,y,19,22);
-      ctx.fillStyle = "rgba(255,255,255,.12)";
-      ctx.fillRect(x+2,y+2,3,18);
-    }
+const buildingColors=[0x647687,0x858b91,0x9b9284,0x4c6170,0xb2a18c,0x555c68];
+function makeBuilding(x,z,w,h,d,color){
+ const material=mat(color,.82);
+ box(w,h,d,material,x,h/2,z);
+ buildings.push({x,z,hw:w/2,hd:d/2});
+ const glass=mat(0x8db9ca,.3,.25);
+ const darkGlass=mat(0x253e52,.3,.3);
+ const floors=Math.floor(h/3);
+ for(let y=2;y<h-1;y+=3){
+  for(let a=-w/2+1.2;a<w/2-1;a+=2.6){
+   box(.95,1.35,.08,Math.random()>.16?glass:darkGlass,x+a,y,z+d/2+.06,false);
+   box(.95,1.35,.08,glass,x+a,y,z-d/2-.06,false);
   }
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-function makeBuilding(x, z, width, depth, height, index) {
-  const group = new THREE.Group();
-  group.position.set(x, 0, z);
-
-  const colors = [
-    0x596879, 0x777b7c, 0x4b596a,
-    0x8a8175, 0x48596b, 0x6c747e
-  ];
-  const material = makeMaterial(colors[index % colors.length]);
-  const building = box(
-    group, 0, height / 2, 0,
-    width, height, depth, material
-  );
-
-  const texture = createWindowTexture();
-  const windowMaterial = new THREE.MeshStandardMaterial({
-    map: texture,
-    roughness: .75,
-    emissive: 0x27303a,
-    emissiveIntensity: .18
-  });
-
-  const front = box(
-    group, 0, height / 2, depth / 2 + .012,
-    width * .82, height * .88, .025,
-    windowMaterial
-  );
-  front.castShadow = false;
-
-  // Flat roof details
-  if (height > 15) {
-    box(group, 0, height + .5, 0, width * .3, 1, depth * .3,
-      makeMaterial(0x38424d));
+  for(let a=-d/2+1.2;a<d/2-1;a+=2.6){
+   box(.08,1.35,.95,glass,x+w/2+.06,y,z+a,false);
+   box(.08,1.35,.95,glass,x-w/2-.06,y,z+a,false);
   }
-
-  scene.add(group);
-  buildings.push({
-    x, z, halfW: width / 2 + 1.3,
-    halfD: depth / 2 + 1.3
-  });
+ }
+ box(w+.5,.4,d+.5,mat(0x323b44),x,h+.2,z,false);
+}
+for(let x=-130;x<=130;x+=36){
+ for(let z=-130;z<=130;z+=36){
+  if(Math.abs(x)<25||Math.abs(z)<25)continue;
+  const w=17+Math.random()*7,d=17+Math.random()*7,h=16+Math.random()*62;
+  makeBuilding(x+(Math.random()-.5)*5,z+(Math.random()-.5)*5,w,h,d,buildingColors[Math.floor(Math.random()*buildingColors.length)]);
+ }
 }
 
-function makeTree(x, z, scale = 1) {
-  const trunk = new THREE.Mesh(
-    new THREE.CylinderGeometry(.18*scale,.28*scale,2.1*scale,7),
-    makeMaterial(0x5a3d28)
-  );
-  trunk.position.set(x,1.05*scale,z);
-  trunk.castShadow = true;
-  scene.add(trunk);
-
-  const leaves = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(1.2*scale,1),
-    makeMaterial(0x276344)
-  );
-  leaves.position.set(x,2.5*scale,z);
-  leaves.castShadow = true;
-  scene.add(leaves);
+function tree(x,z){
+ const trunk=box(.7,4,.7,mat(0x65452d),x,2,z);
+ const crown=new THREE.Mesh(new THREE.SphereGeometry(3.1,9,8),mat(0x28613c));
+ crown.position.set(x,5.1,z);crown.castShadow=true;scene.add(crown);
+}
+for(let i=-260;i<=260;i+=28){
+ if(Math.abs(i)<25)continue;
+ tree(i,16);tree(i,-16);tree(16,i);tree(-16,i);
 }
 
-function makeStreetLight(x,z) {
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(.07,.1,5,8),
-    makeMaterial(0x263342,.4)
-  );
-  pole.position.set(x,2.5,z);
-  scene.add(pole);
-
-  const arm = box(scene,x+.45,4.9,z,.9,.09,.09,makeMaterial(0x263342));
-  const lamp = new THREE.Mesh(
-    new THREE.BoxGeometry(.5,.12,.35),
-    new THREE.MeshStandardMaterial({
-      color:0xffe3a1,
-      emissive:0xffb84d,
-      emissiveIntensity:1.5
-    })
-  );
-  lamp.position.set(x+.85,4.85,z);
-  scene.add(lamp);
+function streetlight(x,z){
+ const pole=box(.18,8,.18,mat(0x303943),x,4,z);
+ box(2,.15,.15,mat(0x303943),x+0.8,7.8,z);
+ const bulb=new THREE.PointLight(0xffdf9c,0,18);
+ bulb.position.set(x+1.5,7.5,z);scene.add(bulb);
+}
+for(let i=-280;i<=280;i+=42){
+ streetlight(13,i);streetlight(-13,i);streetlight(i,13);streetlight(i,-13);
 }
 
-function makePark() {
-  const grass = box(scene,0,.03,-43,48,.08,42,makeMaterial(0x284c3a));
-  grass.receiveShadow = true;
+const player=new THREE.Group();
+const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x246cbd));
+body.position.y=1.05;body.castShadow=true;player.add(body);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),mat(0xc99570));
+head.position.y=1.9;head.castShadow=true;player.add(head);
+scene.add(player);
+player.position.set(5,0,5);
 
-  for(let i=0;i<22;i++) {
-    const x = -20 + Math.random()*40;
-    const z = -60 + Math.random()*34;
-    makeTree(x,z,.8+Math.random()*.45);
+function makeCar(color=0x2474c8){
+ const car=new THREE.Group();
+ const paint=mat(color,.3,.55);
+ const black=mat(0x171d24,.35);
+ const glass=mat(0x253d50,.2,.3);
+ const chassis=box(2.5,.65,4.7,paint,0,.8,0);
+ chassis.position.set(0,.8,0);car.add(chassis);
+ const cabin=box(2,1.05,2.4,glass,0,1.55,-.15);
+ cabin.position.set(0,1.55,-.15);car.add(cabin);
+ for(const x of [-1,1]){
+  for(const z of [-1.5,1.5]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),black);
+   wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.28,.48,z);
+   wheel.castShadow=true;car.add(wheel);
   }
-
-  const path = box(scene,0,.09,-43,4,.1,40,makeMaterial(0xb0a38c));
-  path.receiveShadow = true;
+ }
+ const frontLight=mat(0xfff0c5,.25);
+ box(.45,.2,.08,frontLight,-.8,.85,2.36);
+ box(.45,.2,.08,frontLight,.8,.85,2.36);
+ return car;
 }
+const car=makeCar();
+car.position.set(8,0,16);
+scene.add(car);
 
-function makeCar(x,z,color=0x1e7ad1) {
-  const group = new THREE.Group();
-  group.position.set(x,.35,z);
+const keys={};
+let yaw=0,pitch=-.22;
+let locked=false,started=false,inCar=false;
+let speed=0,quality="High",sensitivity=.002;
+let missionDone=0;
+let checkpoint=new THREE.Vector3(70,0,-70);
+let lastTime=0;
 
-  box(group,0,.35,0,2.1,.65,4,makeMaterial(color));
-  box(group,0,.92,-.15,1.65,.65,2.0,makeMaterial(0x233342,.4));
-
-  const glass = new THREE.MeshStandardMaterial({
-    color:0x172d3e, metalness:.5, roughness:.2
-  });
-  box(group,0,.95,.88,1.5,.5,.035,glass);
-  box(group,0,.95,-1.16,1.5,.5,.035,glass);
-
-  const wheelMat = makeMaterial(0x111317,.9);
-  for(const side of [-1,1]) {
-    for(const front of [-1,1]) {
-      const wheel = new THREE.Mesh(
-        new THREE.CylinderGeometry(.39,.39,.25,16),
-        wheelMat
-      );
-      wheel.rotation.z = Math.PI/2;
-      wheel.position.set(side*1.02,.05,front*1.25);
-      group.add(wheel);
-    }
-  }
-  scene.add(group);
-  return group;
-}
-
-function createWorld() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x91b2c7);
-  scene.fog = new THREE.Fog(0x91b2c7, 100, 330);
-
-  camera = new THREE.PerspectiveCamera(
-    settings.fov, innerWidth/innerHeight, .1, 600
-  );
-
-  renderer = new THREE.WebGLRenderer({
-    antialias: settings.quality !== "Low",
-    powerPreference: "high-performance"
-  });
-  renderer.setSize(innerWidth,innerHeight);
-  renderer.setPixelRatio(
-    Math.min(devicePixelRatio, settings.quality === "High" ? 1.7 : 1.2)
-  );
-  renderer.shadowMap.enabled = settings.shadows &&
-    settings.quality !== "Low";
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  gameEl.appendChild(renderer.domElement);
-
-  const hemi = new THREE.HemisphereLight(0xd9edff,0x435342,2.0);
-  scene.add(hemi);
-
-  const sun = new THREE.DirectionalLight(0xffe1b7,3.0);
-  sun.position.set(-65,100,55);
-  sun.castShadow = renderer.shadowMap.enabled;
-  sun.shadow.mapSize.set(
-    settings.quality === "High" ? 2048 : 1024,
-    settings.quality === "High" ? 2048 : 1024
-  );
-  sun.shadow.camera.left = -100;
-  sun.shadow.camera.right = 100;
-  sun.shadow.camera.top = 100;
-  sun.shadow.camera.bottom = -100;
-  scene.add(sun);
-
-  // City ground
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(500,500),
-    makeMaterial(0x37434b)
-  );
-  ground.rotation.x = -Math.PI/2;
-  ground.receiveShadow = true;
-  scene.add(ground);
-
-  // Roads and sidewalks
-  for(let i=-4;i<=4;i++) {
-    const roadZ = i*36;
-    const roadX = i*36;
-
-    box(scene,0,.035,roadZ,500,.07,13,makeMaterial(0x20262b));
-    box(scene,roadX,.04,0,13,.08,500,makeMaterial(0x20262b));
-
-    for(let d=-240;d<240;d+=12) {
-      box(scene,d,.08,roadZ,5,.025,.14,makeMaterial(0xd7d2b4));
-      box(scene,roadX,.08,d,.14,.025,5,makeMaterial(0xd7d2b4));
-    }
-  }
-
-  // Sidewalk strips
-  for(let i=-4;i<=4;i++) {
-    const p=i*36;
-    for(const side of [-1,1]) {
-      box(scene,0,.11,p+side*8.2,500,.18,2.7,makeMaterial(0x858781));
-      box(scene,p+side*8.2,.11,0,2.7,.18,500,makeMaterial(0x858781));
-    }
-  }
-
-  // City blocks
-  let index=0;
-  for(let gx=-4;gx<=4;gx++) {
-    for(let gz=-4;gz<=4;gz++) {
-      const x=gx*36, z=gz*36;
-      if(Math.abs(x)<25 && z<-20 && z>-70) continue;
-
-      const count = settings.quality === "Low" ? 1 : 2;
-      for(let n=0;n<count;n++) {
-        const bx=x+(n===0?-8:8);
-        const bz=z+(n===0?-8:8);
-        const h=12+Math.random()*settings.quality==="High"?0:0;
-        const height=14+Math.random()*(settings.quality==="High"?48:30);
-        makeBuilding(bx,bz,12+Math.random()*7,12+Math.random()*7,height,index++);
-      }
-    }
-  }
-
-  makePark();
-
-  for(let i=-4;i<=4;i++) {
-    for(let j=-4;j<=4;j++) {
-      makeStreetLight(i*36+10,j*36+10);
-    }
-  }
-
-  // Decorative parked vehicles
-  makeCar(10,10,0x1c70b7);
-  makeCar(-12,12,0xb33f36);
-  makeCar(45,-12,0xd6d8db);
-  makeCar(-45,-12,0x283d60);
-  makeCar(10,82,0x777b82);
-  makeCar(-82,10,0x347b54);
-
-  // Player character
-  player = new THREE.Group();
-
-  const body = new THREE.Mesh(
-    new THREE.CapsuleGeometry(.48,.95,5,10),
-    makeMaterial(0x246ec0,.65)
-  );
-  body.position.y=1.15;
-  body.castShadow=true;
-  player.add(body);
-
-  const head = new THREE.Mesh(
-    new THREE.SphereGeometry(.32,16,16),
-    makeMaterial(0xd5a47e)
-  );
-  head.position.y=2.05;
-  head.castShadow=true;
-  player.add(head);
-
-  scene.add(player);
-  player.position.copy(playerPosition);
-
-  // Sky sun disc
-  const sunDisc = new THREE.Mesh(
-    new THREE.SphereGeometry(7,20,20),
-    new THREE.MeshBasicMaterial({color:0xffedc4})
-  );
-  sunDisc.position.set(-130,110,-180);
-  scene.add(sunDisc);
-
-  updateQuality();
-}
-
-function updateQuality() {
-  if(!renderer) return;
-  renderer.shadowMap.enabled =
-    settings.shadows && settings.quality !== "Low";
-  renderer.setPixelRatio(
-    Math.min(devicePixelRatio,settings.quality==="High"?1.7:
-      settings.quality==="Medium"?1.3:1)
-  );
-  renderer.shadowMap.needsUpdate=true;
-}
-
-/* =========================================================
-   MOVEMENT AND CAMERA
-   ========================================================= */
-
-function isBlocked(x,z) {
-  // Simple building collision boundary.
-  for(const b of buildings) {
-    if(Math.abs(x-b.x)<b.halfW && Math.abs(z-b.z)<b.halfD) {
-      return true;
-    }
-  }
-  return false;
-}
-
-function movePlayer(dt) {
-  if(!player) return;
-
-  let forwardInput=0;
-  let sideInput=0;
-
-  if(keys.w || keys.arrowup) forwardInput += 1;
-  if(keys.s || keys.arrowdown) forwardInput -= 1;
-  if(keys.d || keys.arrowright) sideInput += 1;
-  if(keys.a || keys.arrowleft) sideInput -= 1;
-
-  const inputLength=Math.hypot(forwardInput,sideInput);
-  if(inputLength>0) {
-    forwardInput/=inputLength;
-    sideInput/=inputLength;
-
-    // W moves AWAY from the camera.
-    // At yaw=0, forward is negative Z.
-    const forwardX=-Math.sin(yaw);
-    const forwardZ=-Math.cos(yaw);
-    const rightX=Math.cos(yaw);
-    const rightZ=-Math.sin(yaw);
-
-    const speed=keys.shift?12:7;
-    const dx=(forwardX*forwardInput+rightX*sideInput)*speed*dt;
-    const dz=(forwardZ*forwardInput+rightZ*sideInput)*speed*dt;
-
-    const nextX=player.position.x+dx;
-    const nextZ=player.position.z+dz;
-
-    if(!isBlocked(nextX,player.position.z)) player.position.x=nextX;
-    if(!isBlocked(player.position.x,nextZ)) player.position.z=nextZ;
-
-    player.rotation.y=yaw;
-  }
-
-  playerPosition.copy(player.position);
-}
-
-function updateCamera() {
-  if(!player || !camera) return;
-
-  const target=player.position.clone();
-  target.y+=1.5;
-
-  const horizontal=Math.cos(pitch)*cameraDistance;
-  const vertical=Math.sin(pitch)*cameraDistance;
-
-  camera.position.set(
-    target.x+Math.sin(yaw)*horizontal,
-    target.y+vertical,
-    target.z+Math.cos(yaw)*horizontal
-  );
-  camera.lookAt(target);
-}
-
-function animate() {
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.04);
-
-  if(gameStarted) movePlayer(dt);
-  updateCamera();
-
-  if(renderer && scene && camera) renderer.render(scene,camera);
-
-  if(player) {
-    document.getElementById("positionLabel").textContent =
-      `Position: ${Math.round(player.position.x)}, ${Math.round(player.position.z)}`;
-  }
-}
-
-renderer = null;
-createWorld();
-gameStarted=true;
-animate();
-
-document.getElementById("loading").style.display="none";
+addEventListener("keydown",e=>{
+ keys[e.key.toLowerCase()]=true;
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
+ if(e.key.toLowerCase()==="f"&&started)toggleCar();
+ if(e.key==="Escape")document.exitPointerLock();
+});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
 
 renderer.domElement.addEventListener("click",()=>{
-  if(!currentPanel && !pointerLocked) {
-    renderer.domElement.requestPointerLock?.();
-  }
+ if(started&&!document.getElementById("panel").classList.contains("open"))renderer.domElement.requestPointerLock();
 });
-
-document.addEventListener("pointerlockchange",()=>{
-  pointerLocked=document.pointerLockElement===renderer.domElement;
-  document.getElementById("hint").textContent=pointerLocked
-    ? "Mouse locked · ESC to unlock · WASD to move"
-    : "Click the city to lock mouse · ESC to unlock";
-});
-
+document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
 document.addEventListener("mousemove",e=>{
-  if(!pointerLocked) return;
-  yaw-=e.movementX*settings.sensitivity;
-  pitch-=e.movementY*settings.sensitivity;
-  pitch=Math.max(-.1,Math.min(.85,pitch));
+ if(!locked)return;
+ yaw-=e.movementX*sensitivity;
+ pitch-=e.movementY*sensitivity;
+ pitch=Math.max(-.85,Math.min(.3,pitch));
 });
 
-document.addEventListener("keydown",e=>{
-  const key=e.key.toLowerCase();
-  keys[key]=true;
-
-  if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"," "].includes(key)) {
-    if(pointerLocked) e.preventDefault();
+function blocked(x,z,r=.8){
+ for(const b of buildings){
+  if(Math.abs(x-b.x)<b.hw+r&&Math.abs(z-b.z)<b.hd+r)return true;
+ }
+ return false;
+}
+function toggleCar(){
+ const distance=player.position.distanceTo(car.position);
+ if(!inCar&&distance<8){
+  inCar=true;player.visible=false;notify("You entered your car. Use WASD to drive.");
+ }else if(inCar){
+  inCar=false;player.visible=true;
+  player.position.copy(car.position).add(new THREE.Vector3(3,0,0));
+  notify("You exited your car.");
+ }
+}
+function move(dt){
+ const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
+ const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+ if(inCar){
+  const acceleration=forward*22;
+  speed+=acceleration*dt;
+  speed*=Math.pow(.985,dt*60);
+  speed=Math.max(-13,Math.min(36,speed));
+  const turn=side*dt*(1.3+Math.min(Math.abs(speed)/20,1));
+  if(Math.abs(speed)>.5)car.rotation.y-=turn*Math.sign(speed);
+  const dx=Math.sin(car.rotation.y)*speed*dt;
+  const dz=Math.cos(car.rotation.y)*speed*dt;
+  const nx=car.position.x+dx,nz=car.position.z+dz;
+  if(!blocked(nx,nz,2)){car.position.x=nx;car.position.z=nz;}
+  else speed=0;
+  player.position.copy(car.position);
+  document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);
+  document.getElementById("vehiclelabel").textContent="KM/H";
+ }else{
+  const length=Math.hypot(forward,side);
+  if(length){
+   const f=forward/length,s=side/length;
+   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
+   const rx=Math.cos(yaw),rz=-Math.sin(yaw);
+   const velocity=(keys.shift?13:7)*dt;
+   const dx=(fx*f+rx*s)*velocity;
+   const dz=(fz*f+rz*s)*velocity;
+   const nx=player.position.x+dx,nz=player.position.z+dz;
+   if(!blocked(nx,player.position.z))player.position.x=nx;
+   if(!blocked(player.position.x,nz))player.position.z=nz;
+   player.rotation.y=yaw;
   }
+  document.getElementById("speed").textContent=keys.shift?"RUN":"WALK";
+  document.getElementById("vehiclelabel").textContent="ON FOOT";
+ }
+}
 
-  if(key==="escape" && currentPanel) closePanel();
+function updateCamera(dt){
+ const target=inCar?car.position:player.position;
+ const distance=inCar?11:8;
+ const height=inCar?4.5:4;
+ const desired=new THREE.Vector3(
+  target.x+Math.sin(yaw)*distance*Math.cos(pitch),
+  target.y+height-Math.sin(pitch)*distance,
+  target.z+Math.cos(yaw)*distance*Math.cos(pitch)
+ );
+ camera.position.lerp(desired,1-Math.exp(-5*dt));
+ camera.lookAt(target.x,target.y+(inCar?1.2:1.4),target.z);
+}
+
+function notify(message){
+ const el=document.getElementById("toast");
+ el.textContent=message;el.classList.add("show");
+ clearTimeout(notify.timer);
+ notify.timer=setTimeout(()=>el.classList.remove("show"),2600);
+}
+
+function openPanel(name){
+ document.exitPointerLock();
+ const panel=document.getElementById("panel");
+ const content=document.getElementById("panelcontent");
+ const views={
+ phone:`<h2>📱 AP Phone</h2><p>Your city companion.</p><button onclick="openPanel('missions')">Missions</button><button onclick="openPanel('garage')">Garage</button><button onclick="openPanel('map')">City map</button>`,
+ missions:`<h2>📋 Activities</h2><p><b>Explore the city</b><br>Travel to the blue checkpoint marked in the city.</p><p>Completed activities: ${missionDone}</p><button onclick="startMission()">Start exploration</button>`,
+ garage:`<h2>🚘 Garage</h2><p>Your current vehicle is parked near the starting area.</p><button onclick="teleportToCar()">Find my car</button><button onclick="changeCarColor()">Change car color</button><p>Press F near the car to enter or exit.</p>`,
+ settings:`<h2>⚙ Settings</h2><p>Mouse sensitivity</p><input id="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${sensitivity}" oninput="setSensitivity(this.value)"><p>Graphics quality</p><button onclick="setQuality('High')">High</button><button onclick="setQuality('Medium')">Medium</button><button onclick="setQuality('Low')">Low</button><p id="qualitytext">Current quality: ${quality}</p>`,
+ account:`<h2>👤 Account</h2><p>Guest mode is available. Your progress in this demo is stored in this browser session only.</p><button onclick="notify('Guest mode active')">Continue as guest</button><p>Online accounts will be connected in the backend integration stage.</p>`,
+ multiplayer:`<h2>🌐 Multiplayer</h2><p>Online lobby interface is planned for the networking stage.</p><p>This build is currently single-player. It does not pretend to have live players connected.</p>`,
+ map:`<h2>🗺 City map</h2><p>Central Avenue: starting area</p><p>Blue checkpoint: exploration activity</p><button onclick="closePanel();notify('Follow the main road to explore')">Back to city</button>`
+ };
+ content.innerHTML=(views[name]||views.phone);
+ panel.classList.add("open");
+}
+function closePanel(){document.getElementById("panel").classList.remove("open");}
+function startMission(){
+ missionDone++;
+ checkpoint.set(70+Math.random()*45,0,-70-Math.random()*45);
+ notify("Activity started. Explore the city!");
+ closePanel();
+}
+function teleportToCar(){
+ player.position.copy(car.position).add(new THREE.Vector3(5,0,0));
+ closePanel();notify("Your car is nearby.");
+}
+function changeCarColor(){
+ const colors=[0x2474c8,0xc43b3b,0xeeeeee,0x202020,0x35a56b,0xd9a52d];
+ car.children[0].material=mat(colors[Math.floor(Math.random()*colors.length)],.3,.55);
+ notify("Vehicle appearance updated.");
+}
+function setSensitivity(v){sensitivity=Number(v);}
+function setQuality(v){
+ quality=v;
+ renderer.shadowMap.enabled=v!=="Low";
+ renderer.setPixelRatio(Math.min(devicePixelRatio,v==="High"?1.7:v==="Medium"?1.2:1));
+ notify("Graphics set to "+v);
+}
+function startGame(){
+ started=true;
+ document.getElementById("start").style.display="none";
+ notify("Welcome to AP City. Click the city to lock your mouse.");
+}
+Object.assign(window,{openPanel,closePanel,startGame,toggleCar,notify,startMission,teleportToCar,changeCarColor,setSensitivity,setQuality});
+
+function animate(now){
+ requestAnimationFrame(animate);
+ const dt=Math.min((now-lastTime)/1000||0,.04);
+ lastTime=now;
+ if(started){
+  move(dt);
+  updateCamera(dt);
+  if(player.position.distanceTo(checkpoint)<7&&missionDone>0){
+   missionDone=0;
+   notify("Exploration checkpoint reached!");
+  }
+ }
+ renderer.render(scene,camera);
+}
+camera.position.set(5,8,16);
+camera.lookAt(5,1,5);
+animate(0);
+
+addEventListener("resize",()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
-
-document.addEventListener("keyup",e=>{
-  keys[e.key.toLowerCase()]=false;
-});
-
-document.addEventListener("wheel",e=>{
-  if(currentPanel) return;
-  cameraDistance=Math.max(4,Math.min(16,cameraDistance+e.deltaY*.008));
-  settings.cameraDistance=cameraDistance;
-  saveSettings();
-},{passive:true});
-
-window.addEventListener("blur",()=>{ keys={}; });
-
-window.addEventListener("resize",()=>{
-  if(!camera || !renderer) return;
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
-});
-
-// Touch controls
-document.querySelectorAll("[data-key]").forEach(button=>{
-  const key=button.dataset.key;
-  button.addEventListener("pointerdown",e=>{
-    e.preventDefault(); keys[key]=true;
-  });
-  ["pointerup","pointerleave","pointercancel"].forEach(event=>{
-    button.addEventListener(event,()=>keys[key]=false);
-  });
-});
-
-if("ontouchstart" in window) {
-  document.getElementById("mobileControls").style.display="block";
-}
-
-/* =========================================================
-   UI PANELS
-   ========================================================= */
-
-function renderPanel(name) {
-  const titles = {
-    account:"Account",
-    settings:"Game Settings",
-    missions:"Missions",
-    phone:"Phone",
-    garage:"Garage",
-    multiplayer:"Multiplayer Lobby"
-  };
-  panelTitle.textContent=titles[name] || "AP City";
-
-  if(name==="account") renderAccount();
-  if(name==="settings") renderSettings();
-  if(name==="missions") renderMissions();
-  if(name==="phone") renderPhone();
-  if(name==="garage") renderGarage();
-  if(name==="multiplayer") renderMultiplayer();
-}
-
-function renderAccount() {
-  if(!supabaseReady) {
-    panelContent.innerHTML=`
-      <div class="section">
-        <strong>Supabase isn't configured yet.</strong>
-        <p class="muted">Paste your Project URL and publishable key into the two constants near the top of this file.</p>
-      </div>`;
-    return;
-  }
-
-  if(currentUser) {
-    panelContent.innerHTML=`
-      <div class="section">
-        <strong>You're signed in</strong>
-        <p class="muted">${esc(currentUser.email || "Account")}</p>
-        <label>Display name</label>
-        <input id="displayNameInput" maxlength="24" value="${esc(displayName)}">
-        <button class="primary" id="saveNameButton" style="margin-top:10px">Save display name</button>
-        <button class="danger" id="signOutButton" style="margin-top:10px">Sign out</button>
-      </div>`;
-    document.getElementById("saveNameButton").onclick=()=>{
-      const value=document.getElementById("displayNameInput").value.trim();
-      if(value.length<2 || value.length>24) return toast("Use 2 to 24 characters.");
-      displayName=value;
-      localStorage.setItem("apcity-name",displayName);
-      document.getElementById("playerLabel").textContent=displayName;
-      toast("Display name saved on this device.");
-    };
-    document.getElementById("signOutButton").onclick=signOut;
-    return;
-  }
-
-  panelContent.innerHTML=`
-    <p class="muted">Create an account or sign in to use online lobbies.</p>
-    <label>Email</label>
-    <input id="authEmail" type="email" autocomplete="email" placeholder="you@example.com">
-    <label>Password</label>
-    <input id="authPassword" type="password" autocomplete="current-password" placeholder="At least 6 characters">
-    <label>Display name</label>
-    <input id="authName" maxlength="24" value="${esc(displayName)}" placeholder="Your player name">
-    <div class="row" style="margin-top:14px">
-      <button class="primary" id="loginButton">Sign in</button>
-      <button id="signupButton">Create account</button>
-    </div>
-    <div id="authStatus"></div>
-    <p class="muted">If email confirmation is enabled in Supabase, confirm your email before signing in.</p>`;
-
-  document.getElementById("loginButton").onclick=()=>authenticate(false);
-  document.getElementById("signupButton").onclick=()=>authenticate(true);
-}
-
-async function authenticate(signup) {
-  const email=document.getElementById("authEmail").value.trim();
-  const password=document.getElementById("authPassword").value;
-  const name=document.getElementById("authName").value.trim();
-  const status=document.getElementById("authStatus");
-
-  if(!email || password.length<6) {
-    status.textContent="Enter a valid email and a password of at least 6 characters.";
-    return;
-  }
-  if(name.length<2 || name.length>24) {
-    status.textContent="Display name must be 2 to 24 characters.";
-    return;
-  }
-
-  status.textContent="Connecting...";
-  try {
-    let result;
-    if(signup) {
-      result=await supabase.auth.signUp({
-        email,password,
-        options:{data:{display_name:name}}
-      });
-    } else {
-      result=await supabase.auth.signInWithPassword({email,password});
-    }
-    if(result.error) throw result.error;
-
-    displayName=name;
-    localStorage.setItem("apcity-name",name);
-
-    if(signup && !result.data.session) {
-      status.textContent="Account created. Check your email for a confirmation link.";
-      return;
-    }
-
-    currentUser=result.data.user;
-    updateAccountUI();
-    toast("You're signed in!");
-    renderPanel("account");
-  } catch(error) {
-    status.textContent=error.message || "Authentication failed.";
-  }
-}
-
-async function signOut() {
-  if(!supabase) return;
-  if(currentLobby) await leaveLobby();
-  const {error}=await supabase.auth.signOut();
-  if(error) return toast(error.message);
-  currentUser=null;
-  updateAccountUI();
-  renderPanel("account");
-  toast("Signed out.");
-}
-
-function updateAccountUI() {
-  document.getElementById("accountPill").textContent =
-    currentUser ? (currentUser.email || "Signed in") : "Guest";
-  document.getElementById("playerLabel").textContent=displayName;
-}
-
-function renderSettings() {
-  panelContent.innerHTML=`
-    <div class="section">
-      <label>Graphics quality</label>
-      <select id="quality">
-        <option ${settings.quality==="Low"?"selected":""}>Low</option>
-        <option ${settings.quality==="Medium"?"selected":""}>Medium</option>
-        <option ${settings.quality==="High"?"selected":""}>High</option>
-      </select>
-
-      <label>Mouse sensitivity: <span id="sensValue">${settings.sensitivity.toFixed(4)}</span></label>
-      <input id="sensitivity" type="range" min=".0005" max=".006" step=".0001" value="${settings.sensitivity}">
-
-      <label>Camera distance: <span id="distanceValue">${settings.cameraDistance}</span></label>
-      <input id="distance" type="range" min="4" max="16" step=".5" value="${settings.cameraDistance}">
-
-      <label>Field of view: <span id="fovValue">${settings.fov}</span></label>
-      <input id="fov" type="range" min="55" max="100" value="${settings.fov}">
-
-      <label>Shadows</label>
-      <select id="shadows">
-        <option value="true" ${settings.shadows?"selected":""}>On</option>
-        <option value="false" ${!settings.shadows?"selected":""}>Off</option>
-      </select>
-
-      <button class="primary" id="saveSettings" style="margin-top:15px">Apply settings</button>
-      <button id="resetSettings" style="margin-top:8px">Reset settings</button>
-    </div>`;
-
-  const bindRange=(id,key,valueId,format=x=>x)=>{
-    document.getElementById(id).oninput=e=>{
-      document.getElementById(valueId).textContent=format(Number(e.target.value));
-    };
-  };
-  bindRange("sensitivity","sensitivity","sensValue",v=>v.toFixed(4));
-  bindRange("distance","cameraDistance","distanceValue");
-  bindRange("fov","fov","fovValue");
-
-  document.getElementById("saveSettings").onclick=()=>{
-    settings.quality=document.getElementById("quality").value;
-    settings.sensitivity=Number(document.getElementById("sensitivity").value);
-    settings.cameraDistance=Number(document.getElementById("distance").value);
-    settings.fov=Number(document.getElementById("fov").value);
-    settings.shadows=document.getElementById("shadows").value==="true";
-    cameraDistance=settings.cameraDistance;
-    camera.fov=settings.fov;
-    camera.updateProjectionMatrix();
-    updateQuality();
-    saveSettings();
-    toast("Settings applied!");
-  };
-
-  document.getElementById("resetSettings").onclick=()=>{
-    settings={...defaults};
-    cameraDistance=settings.cameraDistance;
-    saveSettings();
-    renderSettings();
-    toast("Settings reset. Reload to rebuild the city at this quality.");
-  };
-}
-
-function renderMissions() {
-  panelContent.innerHTML=`
-    <p class="muted">Explore the city and complete activities. Mission progress is currently saved on this device.</p>
-    <div class="section">
-      <strong>🏙️ City Explorer</strong>
-      <p class="muted">Walk around the city and discover the streets.</p>
-      <button class="primary" id="exploreMission">Start exploring</button>
-    </div>
-    <div class="section">
-      <strong>📍 Neighborhood Tour</strong>
-      <p class="muted">Visit the park area north of the starting point.</p>
-      <button id="parkMission">Set park as destination</button>
-    </div>
-    <div class="section">
-      <strong>Completed activities: ${missionCount}</strong>
-      <p class="muted">More mission types can be added as the world expands.</p>
-    </div>`;
-
-  document.getElementById("exploreMission").onclick=()=>{
-    missionCount++;
-    localStorage.setItem("apcity-missions",missionCount);
-    toast("Explorer activity started!");
-    closePanel();
-  };
-  document.getElementById("parkMission").onclick=()=>{
-    player.position.set(0,0,-40);
-    playerPosition.copy(player.position);
-    closePanel();
-    toast("Park destination reached!");
-  };
-}
-
-function renderPhone() {
-  panelContent.innerHTML=`
-    <div class="section">
-      <strong>📱 AP Phone</strong>
-      <p class="muted">Your in-game phone dashboard.</p>
-      <div class="row">
-        <button id="phoneMap">🗺️ Map</button>
-        <button id="phoneProfile">👤 Profile</button>
-      </div>
-      <div class="row" style="margin-top:8px">
-        <button id="phoneSettings">⚙️ Settings</button>
-        <button id="phoneLobbies">🌐 Lobbies</button>
-      </div>
-    </div>
-    <div class="section">
-      <strong>Player</strong>
-      <p class="muted">${esc(displayName)}</p>
-      <strong>Activities completed</strong>
-      <p class="muted">${missionCount}</p>
-    </div>`;
-
-  document.getElementById("phoneMap").onclick=()=>{
-    closePanel(); toast("You're in the city. Explore with WASD.");
-  };
-  document.getElementById("phoneProfile").onclick=()=>openPanel("account");
-  document.getElementById("phoneSettings").onclick=()=>openPanel("settings");
-  document.getElementById("phoneLobbies").onclick=()=>openPanel("multiplayer");
-}
-
-function renderGarage() {
-  const cars=["Sport","Sedan","SUV","Classic"];
-  panelContent.innerHTML=`
-    <p class="muted">Choose your preferred vehicle style. Vehicles in this build are display props; driving mechanics are not implemented yet.</p>
-    <div class="section">
-      <strong>Selected vehicle: ${esc(selectedCar)}</strong>
-      <div class="stack" style="margin-top:12px">
-        ${cars.map(car=>`
-          <button class="${car===selectedCar?"primary":""}" data-car="${car}">
-            ${car===selectedCar?"✓ ":""}${car}
-          </button>`).join("")}
-      </div>
-    </div>`;
-  panelContent.querySelectorAll("[data-car]").forEach(button=>{
-    button.onclick=()=>{
-      selectedCar=button.dataset.car;
-      localStorage.setItem("apcity-car",selectedCar);
-      renderGarage();
-    };
-  });
-}
-
-/* =========================================================
-   SUPABASE MULTIPLAYER LOBBIES
-   ========================================================= */
-
-async function refreshSession() {
-  if(!supabaseReady) {
-    updateAccountUI();
-    return;
-  }
-
-  const {data,error}=await supabase.auth.getSession();
-  if(error) {
-    toast(error.message);
-    return;
-  }
-  currentUser=data.session?.user || null;
-  updateAccountUI();
-}
-
-function renderMultiplayer() {
-  if(!supabaseReady) {
-    panelContent.innerHTML=`
-      <div class="section">
-        <strong>Supabase connection needed</strong>
-        <p class="muted">Add your Project URL and publishable key at the top of the JavaScript.</p>
-      </div>`;
-    return;
-  }
-
-  if(!currentUser) {
-    panelContent.innerHTML=`
-      <div class="section">
-        <strong>Sign in to play online</strong>
-        <p class="muted">An account is required to create and join online lobbies.</p>
-        <button class="primary" id="goAccount">Open account</button>
-      </div>`;
-    document.getElementById("goAccount").onclick=()=>openPanel("account");
-    return;
-  }
-
-  panelContent.innerHTML=`
-    <p class="muted">Public and private rooms · Up to 32 members per lobby.</p>
-
-    <div class="section">
-      <strong>Create a lobby</strong>
-      <label>Lobby name</label>
-      <input id="lobbyName" maxlength="32" value="${esc(displayName)}'s Lobby">
-      <label>Lobby type</label>
-      <select id="lobbyVisibility">
-        <option value="public">Public</option>
-        <option value="private">Private (invite code)</option>
-      </select>
-      <label>Maximum players</label>
-      <select id="lobbyMax">
-        <option>2</option><option>4</option><option>8</option>
-        <option>16</option><option selected>32</option>
-      </select>
-      <button class="primary" id="createLobby" style="margin-top:12px">Create lobby</button>
-    </div>
-
-    <div class="section">
-      <strong>Join with invite code</strong>
-      <label>Private lobby code</label>
-      <input id="inviteCode" maxlength="16" placeholder="Enter invite code">
-      <button id="joinPrivate" style="margin-top:10px">Join private lobby</button>
-    </div>
-
-    <div class="section">
-      <div class="row">
-        <strong>Public lobbies</strong>
-        <button id="refreshLobbies">Refresh</button>
-      </div>
-      <div id="lobbyList" class="muted">Loading lobbies...</div>
-    </div>
-
-    <div id="currentLobbyArea"></div>`;
-
-  document.getElementById("createLobby").onclick=createLobby;
-  document.getElementById("joinPrivate").onclick=joinPrivateLobby;
-  document.getElementById("refreshLobbies").onclick=loadPublicLobbies;
-
-  loadPublicLobbies();
-  renderCurrentLobby();
-}
-
-async function createLobby() {
-  const name=document.getElementById("lobbyName").value.trim();
-  const visibility=document.getElementById("lobbyVisibility").value;
-  const maxPlayers=Number(document.getElementById("lobbyMax").value);
-
-  if(name.length<2 || name.length>32) {
-    toast("Lobby name must be 2 to 32 characters.");
-    return;
-  }
-
-  try {
-    const {data,error}=await supabase.rpc("apcity_create_lobby",{
-      p_name:name,
-      p_visibility:visibility,
-      p_max_players:maxPlayers,
-      p_display_name:displayName
-    });
-    if(error) throw error;
-
-    // The function returns the new lobby ID and invite code.
-    let lobbyId=null;
-    let inviteCode=null;
-
-    if(Array.isArray(data)) {
-      lobbyId=data[0]?.lobby_id || data[0]?.id;
-      inviteCode=data[0]?.invite_code;
-    } else if(data && typeof data==="object") {
-      lobbyId=data.lobby_id || data.id;
-      inviteCode=data.invite_code;
-    }
-
-    if(!lobbyId) {
-      await loadPublicLobbies();
-      toast("Lobby created. Check the public list or refresh.");
-      return;
-    }
-
-    currentLobby={id:lobbyId,invite_code:inviteCode,visibility};
-    await loadCurrentLobbyFromId();
-    subscribeLobby();
-    renderCurrentLobby();
-    toast(inviteCode ? `Lobby created. Invite code: ${inviteCode}` : "Lobby created!");
-  } catch(error) {
-    toast(error.message || "Could not create lobby.");
-  }
-}
-
-async function joinPrivateLobby() {
-  const code=document.getElementById("inviteCode").value.trim();
-  if(!code) return toast("Enter an invite code.");
-
-  try {
-    const {data,error}=await supabase.rpc("apcity_join_lobby",{
-      p_lobby_id:null,
-      p_invite_code:code,
-      p_display_name:displayName
-    });
-    if(error) throw error;
-
-    currentLobby={id:data,visibility:"private"};
-    await loadCurrentLobbyFromId();
-    subscribeLobby();
-    renderCurrentLobby();
-    toast("Joined private lobby!");
-  } catch(error) {
-    toast(error.message || "Could not join private lobby.");
-  }
-}
-
-async function joinPublicLobby(id) {
-  try {
-    const {data,error}=await supabase.rpc("apcity_join_lobby",{
-      p_lobby_id:id,
-      p_invite_code:null,
-      p_display_name:displayName
-    });
-    if(error) throw error;
-
-    currentLobby={id:data,visibility:"public"};
-    await loadCurrentLobbyFromId();
-    subscribeLobby();
-    renderCurrentLobby();
-    toast("Joined lobby!");
-  } catch(error) {
-    toast(error.message || "Could not join lobby.");
-  }
-}
-
-async function loadPublicLobbies() {
-  const list=document.getElementById("lobbyList");
-  if(!list) return;
-  list.textContent="Loading...";
-
-  try {
-    const {data,error}=await supabase
-      .from("apcity_lobbies")
-      .select("id,name,host_id,max_players,status,created_at")
-      .eq("visibility","public")
-      .eq("status","waiting")
-      .order("created_at",{ascending:false})
-      .limit(30);
-
-    if(error) throw error;
-    if(!data?.length) {
-      list.textContent="No public lobbies yet. Create one!";
-      return;
-    }
-
-    const counts=await Promise.all(data.map(async lobby=>{
-      const result=await supabase
-        .from("apcity_lobby_players")
-        .select("user_id",{count:"exact",head:true})
-        .eq("lobby_id",lobby.id);
-      return [lobby.id,result.count ?? 0];
-    }));
-
-    const countMap=Object.fromEntries(counts);
-
-    list.innerHTML=data.map(lobby=>`
-      <div class="lobby">
-        <div>
-          <strong>${esc(lobby.name)}</strong>
-          <small>${countMap[lobby.id]}/${lobby.max_players} players · Waiting</small>
-        </div>
-        <button class="primary" data-join="${esc(lobby.id)}">Join</button>
-      </div>`).join("");
-
-    list.querySelectorAll("[data-join]").forEach(button=>{
-      button.onclick=()=>joinPublicLobby(button.dataset.join);
-    });
-  } catch(error) {
-    list.textContent=error.message || "Could not load lobbies.";
-  }
-}
-
-async function loadCurrentLobbyFromId() {
-  if(!currentLobby?.id) return;
-  const {data,error}=await supabase
-    .from("apcity_lobbies")
-    .select("*")
-    .eq("id",currentLobby.id)
-    .maybeSingle();
-  if(error) throw error;
-  if(data) currentLobby={...currentLobby,...data};
-}
-
-async function renderCurrentLobby() {
-  const area=document.getElementById("currentLobbyArea");
-  if(!area) return;
-
-  if(!currentLobby) {
-    area.innerHTML="";
-    return;
-  }
-
-  try {
-    const {data:members,error}=await supabase
-      .from("apcity_lobby_players")
-      .select("user_id,display_name,joined_at")
-      .eq("lobby_id",currentLobby.id)
-      .order("joined_at",{ascending:true});
-    if(error) throw error;
-
-    area.innerHTML=`
-      <div class="section">
-        <strong>You're in: ${esc(currentLobby.name || "Lobby")}</strong>
-        <p class="muted">${members.length}/${currentLobby.max_players || 32} players</p>
-        ${currentLobby.visibility==="private" && currentLobby.invite_code
-          ? `<p>Invite code: <strong>${esc(currentLobby.invite_code)}</strong></p>`
-          : ""}
-        <div>${members.map(m=>`
-          <div class="lobby">
-            <span>${esc(m.display_name)} ${m.user_id===currentUser.id?"(You)":""}</span>
-            <small>Player</small>
-          </div>`).join("")}</div>
-        <button class="danger" id="leaveLobby">Leave lobby</button>
-      </div>`;
-
-    document.getElementById("leaveLobby").onclick=leaveLobby;
-  } catch(error) {
-    area.innerHTML=`<p class="muted">${esc(error.message)}</p>`;
-  }
-}
-
-function subscribeLobby() {
-  if(!supabase || !currentLobby?.id) return;
-  if(lobbyChannel) supabase.removeChannel(lobbyChannel);
-
-  lobbyChannel=supabase.channel("apcity-lobby-"+currentLobby.id)
-    .on("postgres_changes",{
-      event:"*",
-      schema:"public",
-      table:"apcity_lobby_players",
-      filter:"lobby_id=eq."+currentLobby.id
-    },async()=>{
-      await renderCurrentLobby();
-      await loadPublicLobbies();
-    })
-    .on("postgres_changes",{
-      event:"*",
-      schema:"public",
-      table:"apcity_lobbies",
-      filter:"id=eq."+currentLobby.id
-    },async()=>{
-      await loadCurrentLobbyFromId();
-      await renderCurrentLobby();
-    })
-    .subscribe();
-}
-
-async function leaveLobby() {
-  if(!currentLobby || !currentUser) return;
-
-  try {
-    const {error}=await supabase
-      .from("apcity_lobby_players")
-      .delete()
-      .eq("lobby_id",currentLobby.id)
-      .eq("user_id",currentUser.id);
-    if(error) throw error;
-
-    if(lobbyChannel) {
-      await supabase.removeChannel(lobbyChannel);
-      lobbyChannel=null;
-    }
-
-    currentLobby=null;
-    renderCurrentLobby();
-    await loadPublicLobbies();
-    toast("You left the lobby.");
-  } catch(error) {
-    toast(error.message || "Could not leave lobby.");
-  }
-}
-
-/* =========================================================
-   STARTUP
-   ========================================================= */
-
-await refreshSession();
-
-if(supabaseReady) {
-  supabase.auth.onAuthStateChange((_event,session)=>{
-    currentUser=session?.user || null;
-    updateAccountUI();
-    if(currentPanel==="account") renderAccount();
-    if(currentPanel==="multiplayer") renderMultiplayer();
-  });
-}
-
-updateAccountUI();
-document.getElementById("worldLabel").textContent="Free roam · Online lobby ready";
-window.openPanel = openPanel;
-window.closePanel = closePanel;
+document.getElementById("status").textContent="CITY ONLINE";
 </script>
 </body>
 </html>
