@@ -3,210 +3,287 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>AP City</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#101820;font-family:Arial}
+body{margin:0;overflow:hidden;background:#101820;font-family:Arial;color:white}
 canvas{display:block}
 #hud{
- position:fixed;top:18px;left:18px;color:white;
- background:#101820dd;padding:15px 20px;
- border:1px solid #ffffff30;border-radius:12px;
- z-index:2
+ position:fixed;top:18px;left:18px;z-index:2;
+ background:#101820dd;border:1px solid #ffffff35;
+ border-radius:14px;padding:16px 20px;backdrop-filter:blur(12px);
 }
 #hud h1{margin:0 0 8px;letter-spacing:4px}
-#hud p{font-size:13px;margin:5px 0}
-#status{color:#80e8a0}
+#hud p{font-size:12px;margin:6px 0;color:#d6e3ef}
+#status{color:#7fffb0!important}
+#right{
+ position:fixed;right:18px;top:18px;z-index:2;
+ background:#101820dd;border:1px solid #ffffff35;
+ border-radius:14px;padding:16px;width:190px;
+ backdrop-filter:blur(12px)
+}
+#right h3{margin:0 0 10px}
+button{
+ width:100%;padding:10px;margin-top:8px;border:0;
+ border-radius:8px;background:#2478e5;color:white;
+ font-weight:bold;cursor:pointer
+}
+#note{font-size:11px;color:#b9c9d8;line-height:1.5}
+#crosshair{position:fixed;left:50%;top:50%;width:5px;height:5px;
+ background:white;border-radius:50%;opacity:.5;pointer-events:none}
 </style>
 </head>
 <body>
 <div id="hud">
-<h1>AP CITY</h1>
-<p>WASD / Arrow Keys — Move</p>
-<p id="status">Loading city...</p>
+ <h1>AP CITY</h1>
+ <p>WASD / ARROWS — MOVE</p>
+ <p>Explore the city</p>
+ <p id="status">BUILDING CITY...</p>
 </div>
+
+<div id="right">
+ <h3>AP CITY ONLINE</h3>
+ <p>Lobby target: <b>32 players</b></p>
+ <p>Public & private rooms</p>
+ <button id="mission">MISSIONS</button>
+ <button id="phone">PHONE</button>
+ <p id="note">Multiplayer connection is the next development step. These buttons are currently previews.</p>
+</div>
+<div id="crosshair"></div>
 
 <script type="module">
 import * as THREE from
 "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x91b9d8);
-scene.fog=new THREE.Fog(0x91b9d8,45,180);
+scene.background=new THREE.Color(0x9bbbd2);
+scene.fog=new THREE.Fog(0x9bbbd2,100,310);
 
-const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,0.1,500
-);
-
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,700);
 const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.1;
+renderer.toneMappingExposure=1.15;
 document.body.appendChild(renderer.domElement);
 
 // Lighting
-scene.add(new THREE.HemisphereLight(0xddeeff,0x59634a,2));
+scene.add(new THREE.HemisphereLight(0xd9edff,0x53604c,2));
 
-const sun=new THREE.DirectionalLight(0xffe5bd,3);
-sun.position.set(35,60,25);
+const sun=new THREE.DirectionalLight(0xffe4bf,3);
+sun.position.set(-70,110,60);
 sun.castShadow=true;
 sun.shadow.mapSize.set(2048,2048);
+sun.shadow.camera.left=-120;
+sun.shadow.camera.right=120;
+sun.shadow.camera.top=120;
+sun.shadow.camera.bottom=-120;
 scene.add(sun);
 
-// Ground
-const ground=new THREE.Mesh(
-new THREE.PlaneGeometry(240,240),
-new THREE.MeshStandardMaterial({color:0x52784b})
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
+// Materials
+const grassMat=new THREE.MeshStandardMaterial({color:0x526e4b,roughness:1});
+const roadMat=new THREE.MeshStandardMaterial({color:0x292e35,roughness:.92});
+const sidewalkMat=new THREE.MeshStandardMaterial({color:0xaaa9a1,roughness:1});
+const lineMat=new THREE.MeshBasicMaterial({color:0xf4e5b4});
+const buildingMats=[
+ 0x777f89,0xa69d8e,0x657786,0xb2a58f,0x77736e
+].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.82}));
+const windowMat=new THREE.MeshStandardMaterial({
+ color:0x8fc9df,metalness:.35,roughness:.22,
+ emissive:0x163344,emissiveIntensity:.3
+});
 
-// Roads
-function road(x,z,w,d){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,.12,d),
-new THREE.MeshStandardMaterial({color:0x30343a})
-);
-m.position.set(x,.06,z);
-scene.add(m);
+function box(w,h,d,mat,x,y,z,shadows=true){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=shadows;
+ m.receiveShadow=true;
+ scene.add(m);
+ return m;
 }
-road(0,0,16,240);
-road(0,0,240,16);
+
+// Ground
+box(500,1,500,grassMat,0,-.6,0,false);
+
+// Roads and sidewalks
+box(18,.15,480,roadMat,0,.02,0,false);
+box(480,.15,18,roadMat,0,.02,0,false);
+
+box(25,.18,480,sidewalkMat,0,.02,0,false);
+box(480,.18,25,sidewalkMat,0,.02,0,false);
+box(18,.2,480,roadMat,0,.12,0,false);
+box(480,.2,18,roadMat,0,.12,0,false);
 
 // Road markings
-function line(x,z,w,d){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,.025,d),
-new THREE.MeshBasicMaterial({color:0xf5e8a0})
-);
-m.position.set(x,.13,z);
-scene.add(m);
-}
-for(let i=-110;i<=110;i+=12){
-line(0,i,.18,5);
-line(i,0,5,.18);
+for(let i=-230;i<=230;i+=13){
+ box(.18,.025,5,lineMat,0,.24,i,false);
+ box(5,.025,.18,lineMat,i,.24,0,false);
 }
 
-// Buildings
-function building(x,z,w,h,d,color){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),
-new THREE.MeshStandardMaterial({
-color,roughness:.8
-})
-);
-m.position.set(x,h/2,z);
-m.castShadow=true;
-m.receiveShadow=true;
-scene.add(m);
-
-// Windows
-for(let y=2;y<h-1;y+=3){
-for(let a=-w/2+1;a<w/2-1;a+=2){
-const windowMesh=new THREE.Mesh(
-new THREE.BoxGeometry(.8,1,.08),
-new THREE.MeshStandardMaterial({
-color:0x8fc6df,
-metalness:.2,
-roughness:.25
-})
-);
-windowMesh.position.set(x+a,y,z+d/2+.05);
-scene.add(windowMesh);
-}
-}
+// Crosswalks
+for(let i=-8;i<=8;i+=2){
+ box(.8,.035,9,lineMat,i,.25,12,false);
+ box(.8,.035,9,lineMat,i,.25,-12,false);
+ box(9,.035,.8,lineMat,12,.25,i,false);
+ box(9,.035,.8,lineMat,-12,.25,i,false);
 }
 
-const colors=[0x727e8c,0xa39b8d,0x596d7a,0xb5a58e];
+// Building generator
+function building(x,z,w,h,d,index){
+ const mat=buildingMats[index%buildingMats.length];
+ box(w,h,d,mat,x,h/2,z);
 
-for(let x=-50;x<=50;x+=22){
-for(let z=-50;z<=50;z+=22){
-if(Math.abs(x)<13||Math.abs(z)<13)continue;
-building(
-x,z,12,12+Math.random()*25,12,
-colors[Math.floor(Math.random()*colors.length)]
-);
+ // Roof structure
+ box(w*.65,1.2,d*.65,buildingMats[(index+2)%5],x,h+.6,z);
+
+ // Windows on front and back
+ const floors=Math.floor(h/3);
+ const across=Math.max(2,Math.floor(w/2.3));
+ for(let floor=0;floor<floors;floor++){
+  for(let col=0;col<across;col++){
+   const wx=x-w/2+1.2+col*((w-2.4)/Math.max(1,across-1));
+   const wy=2+floor*3;
+   if(wy>h-1)continue;
+   box(.85,1.25,.08,windowMat,wx,wy,z+d/2+.05,false);
+   box(.85,1.25,.08,windowMat,wx,wy,z-d/2-.05,false);
+  }
+ }
+ // Side windows
+ for(let floor=0;floor<floors;floor++){
+  for(let side=-1;side<=1;side+=2){
+   box(.08,1.2,.85,windowMat,x+side*(w/2+.05),2+floor*3,z,false);
+  }
+ }
 }
+
+// City blocks
+let seed=8;
+function random(){
+ seed=(seed*1664525+1013904223)>>>0;
+ return seed/4294967296;
 }
+let buildingIndex=0;
+for(let x=-190;x<=190;x+=34){
+ for(let z=-190;z<=190;z+=34){
+  if(Math.abs(x)<23||Math.abs(z)<23)continue;
+  const w=17+random()*9;
+  const d=17+random()*9;
+  const h=13+random()*48;
+  building(x+(random()-.5)*5,z+(random()-.5)*5,w,h,d,buildingIndex++);
+ }
+}
+
+// Trees
+const trunkMat=new THREE.MeshStandardMaterial({color:0x60452e});
+const leafMats=[
+ new THREE.MeshStandardMaterial({color:0x315f3c}),
+ new THREE.MeshStandardMaterial({color:0x47784a})
+];
+function tree(x,z){
+ box(.65,3,.65,trunkMat,x,1.5,z);
+ const leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(2.3,9,8),
+  leafMats[Math.floor(random()*2)]
+ );
+ leaves.position.set(x,4,z);
+ leaves.castShadow=true;
+ scene.add(leaves);
+}
+for(let i=-210;i<=210;i+=16){
+ if(Math.abs(i)<18)continue;
+ tree(i,17);
+ tree(i,-17);
+ tree(17,i);
+ tree(-17,i);
+}
+
+// Park
+box(30,.2,30,new THREE.MeshStandardMaterial({color:0x547f4b}),-43,.05,-43,false);
+for(let i=0;i<12;i++)tree(-54+(i%4)*7,-54+Math.floor(i/4)*7);
 
 // Player
 const player=new THREE.Group();
-
 const body=new THREE.Mesh(
-new THREE.CapsuleGeometry(.48,.9,4,8),
-new THREE.MeshStandardMaterial({color:0x1769db})
+ new THREE.CapsuleGeometry(.48,.95,5,10),
+ new THREE.MeshStandardMaterial({color:0x1769db,roughness:.65})
 );
 body.position.y=1;
 body.castShadow=true;
 player.add(body);
 
 const head=new THREE.Mesh(
-new THREE.SphereGeometry(.3,20,20),
-new THREE.MeshStandardMaterial({color:0xe5b991})
+ new THREE.SphereGeometry(.3,20,20),
+ new THREE.MeshStandardMaterial({color:0xe5b991,roughness:.8})
 );
 head.position.y=1.85;
+head.castShadow=true;
 player.add(head);
 
-player.position.set(4,0,4);
+player.position.set(5,0,5);
 scene.add(player);
 
-// Keyboard
+// Keyboard controls
 const keys={};
 addEventListener("keydown",e=>{
-keys[e.key.toLowerCase()]=true;
+ keys[e.key.toLowerCase()]=true;
+ if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
 });
-addEventListener("keyup",e=>{
-keys[e.key.toLowerCase()]=false;
-});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
 
 // Camera
-camera.position.set(4,7,16);
+camera.position.set(5,8,18);
+const clock=new THREE.Clock();
 
 function animate(){
-requestAnimationFrame(animate);
+ requestAnimationFrame(animate);
+ const dt=Math.min(clock.getDelta(),.05);
+ const speed=17*dt;
+ let dx=0,dz=0;
 
-const speed=.16;
-let moving=false;
+ if(keys.w||keys.arrowup)dz-=1;
+ if(keys.s||keys.arrowdown)dz+=1;
+ if(keys.a||keys.arrowleft)dx-=1;
+ if(keys.d||keys.arrowright)dx+=1;
 
-if(keys.w||keys.arrowup){
-player.position.z-=speed;moving=true;
+ if(dx||dz){
+  const length=Math.hypot(dx,dz);
+  dx/=length;dz/=length;
+  player.position.x+=dx*speed;
+  player.position.z+=dz*speed;
+  player.rotation.y=Math.atan2(dx,dz);
+ }
+
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-230,230);
+ player.position.z=THREE.MathUtils.clamp(player.position.z,-230,230);
+
+ const target=new THREE.Vector3(
+  player.position.x+8,player.position.y+8,player.position.z+15
+ );
+ camera.position.lerp(target,.075);
+ camera.lookAt(player.position.x,1,player.position.z);
+
+ renderer.render(scene,camera);
 }
-if(keys.s||keys.arrowdown){
-player.position.z+=speed;moving=true;
-}
-if(keys.a||keys.arrowleft){
-player.position.x-=speed;moving=true;
-}
-if(keys.d||keys.arrowright){
-player.position.x+=speed;moving=true;
-}
 
-player.position.x=Math.max(-110,Math.min(110,player.position.x));
-player.position.z=Math.max(-110,Math.min(110,player.position.z));
+document.getElementById("status").textContent="CITY READY";
+document.getElementById("mission").onclick=()=>{
+ alert("AP City Missions are coming in the next development step!");
+};
+document.getElementById("phone").onclick=()=>{
+ alert("Your in-game smartphone is coming in the next development step!");
+};
 
-const target=new THREE.Vector3(
-player.position.x,player.position.y+7,
-player.position.z+12
-);
-camera.position.lerp(target,.08);
-camera.lookAt(player.position.x,1,player.position.z);
-
-renderer.render(scene,camera);
-}
-
-document.getElementById("status").textContent="CITY ONLINE";
 animate();
 
 addEventListener("resize",()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
 });
 </script>
 </body>
