@@ -776,25 +776,51 @@ function disconnectMultiplayer() {
   if (list) list.innerHTML = "";
 }
 
-multiplayer.on("lobby-joined", (data) => {
-  const status = document.getElementById("mpStatus");
+
+let multiplayerPlayers = [];
+
+function updateMultiplayerPlayerList() {
   const players = document.getElementById("mpPlayers");
   const list = document.getElementById("mpPlayerList");
 
-  if (status) status.textContent = "Connected to lobby!";
   if (players) {
-    players.textContent = "Players online: " + data.players.length;
+    players.textContent = "Players online: " + multiplayerPlayers.length;
   }
 
   if (list) {
-    list.textContent = "";
+    list.innerHTML = "";
 
-    data.players.forEach((player) => {
+    multiplayerPlayers.forEach((player) => {
       const item = document.createElement("p");
       item.textContent = player.name;
       list.appendChild(item);
     });
   }
+}
+
+multiplayer.on("lobby-joined", (data) => {
+  multiplayerPlayers = data.players || [];
+
+  const status = document.getElementById("mpStatus");
+  if (status) status.textContent = "Connected to lobby!";
+
+  updateMultiplayerPlayerList();
+});
+
+multiplayer.on("player-joined", (player) => {
+  if (!multiplayerPlayers.some(p => p.id === player.id)) {
+    multiplayerPlayers.push(player);
+  }
+
+  updateMultiplayerPlayerList();
+});
+
+multiplayer.on("player-left", (playerId) => {
+  multiplayerPlayers = multiplayerPlayers.filter(
+    player => player.id !== playerId
+  );
+
+  updateMultiplayerPlayerList();
 });
 
 multiplayer.on("lobby-error", (message) => {
