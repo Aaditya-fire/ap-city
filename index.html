@@ -1,1408 +1,1004 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AP City</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;overflow:hidden;background:#101820;color:white;font-family:system-ui,Arial}
 canvas{display:block}
-button,input{font:inherit}
-button{cursor:pointer;border:1px solid #ffffff30;background:#26374a;color:white;border-radius:9px;padding:10px 14px}
-button:hover{background:#385574}
-#hud{position:fixed;inset:0;pointer-events:none;z-index:2}
-#brand{position:absolute;top:18px;left:20px;background:#101820d9;border:1px solid #ffffff25;padding:14px 18px;border-radius:14px;backdrop-filter:blur(12px)}
-#brand h1{margin:0;font-size:22px;letter-spacing:4px}
-#brand small{color:#9db3c7}
-#status{color:#83e6a3;font-size:12px}
-#controls{position:absolute;bottom:20px;left:20px;background:#101820c9;padding:12px 15px;border-radius:12px;color:#cbd5e1;font-size:12px}
-#buttons{position:absolute;top:20px;right:20px;display:flex;flex-direction:column;gap:8px;pointer-events:auto}
-#buttons button{min-width:125px;text-align:left;background:#101820dc;backdrop-filter:blur(10px)}
-#speedbox{position:absolute;bottom:20px;right:20px;background:#101820dd;padding:15px 20px;border-radius:14px;text-align:right}
-#speed{font-size:30px;font-weight:800}
-#panel{display:none;position:absolute;inset:0;background:#0009;pointer-events:auto;align-items:center;justify-content:center}
-#panel.open{display:flex}
-#panelbox{width:min(480px,92vw);max-height:85vh;overflow:auto;background:#142234;border:1px solid #ffffff30;border-radius:18px;padding:22px;box-shadow:0 20px 80px #0009}
-#panelbox h2{margin:0 0 16px}
-#panelbox p{color:#c0ccda;line-height:1.5}
-#panelbox button{margin:5px 4px 5px 0}
-#panelbox input{width:100%;padding:11px;background:#0b1420;color:white;border:1px solid #ffffff30;border-radius:8px;margin:7px 0}
-#close{float:right}
-#start{position:fixed;inset:0;background:linear-gradient(#07111acc,#07111aee);z-index:5;display:flex;align-items:center;justify-content:center;text-align:center}
-#startbox{max-width:550px;padding:30px}
-#start h1{font-size:clamp(40px,9vw,76px);letter-spacing:8px;margin:0}
-#start p{color:#bdcbd9;line-height:1.7}
-#start button{background:#2377db;padding:13px 25px;margin:8px}
-#toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);background:#142234ed;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .2s}
-#toast.show{opacity:1}
-#crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;opacity:.6}
-.mp-section{background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px;padding:12px;margin:12px 0}
-#mpHostPin{letter-spacing:8px;color:#83e6a3;font-size:30px}
-#mpPlayerList p{background:#ffffff0b;padding:8px 12px;border-radius:8px}
-#cityMap{width:100%;max-width:360px;height:auto;background:#263b36;border:1px solid #ffffff40;border-radius:12px}
+button,input,select{font:inherit}
+button{cursor:pointer;border:1px solid #ffffff25;background:#26384b;color:white;padding:10px 14px;border-radius:10px}
+button:hover{background:#38516b}
+button:disabled{opacity:.45;cursor:not-allowed}
+input,select{background:#111d2a;color:white;border:1px solid #ffffff30;border-radius:9px;padding:10px;width:100%;outline:none}
+#game{position:fixed;inset:0}
+#topbar{position:fixed;z-index:5;top:12px;left:12px;right:12px;display:flex;align-items:center;gap:10px;pointer-events:none}
+#brand{font-size:20px;font-weight:900;letter-spacing:1px;background:#101b2dcc;padding:10px 14px;border:1px solid #ffffff20;border-radius:12px}
+#status{font-size:12px;color:#b9d2e8;background:#101b2dcc;padding:10px 12px;border-radius:10px}
+#topbuttons{margin-left:auto;display:flex;gap:7px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+#topbuttons button{padding:9px 11px;background:#101b2dcc;backdrop-filter:blur(12px)}
+#bottomleft{position:fixed;z-index:4;bottom:16px;left:16px;background:#101b2dcc;border:1px solid #ffffff20;padding:12px 15px;border-radius:12px;font-size:13px;line-height:1.7}
+#speed{font-size:23px;font-weight:800}
+#crosshair{position:fixed;z-index:3;left:50%;top:50%;width:8px;height:8px;border:1px solid white;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:.7}
+#panel{display:none;position:fixed;z-index:10;top:50%;left:50%;transform:translate(-50%,-50%);width:min(440px,calc(100vw - 28px));max-height:80vh;overflow:auto;background:#111d2af2;border:1px solid #ffffff30;border-radius:18px;padding:20px;box-shadow:0 20px 80px #0009;backdrop-filter:blur(18px)}
+#panel h2{margin:0 0 15px}
+.panelrow{display:flex;gap:9px;margin:10px 0}
+.panelrow>*{flex:1;min-width:0}
+.paneltext{font-size:13px;color:#b8c8d8;line-height:1.5}
+.close{float:right}
+#start{position:fixed;z-index:20;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(120deg,#081321ee,#102b40dd),radial-gradient(circle at 70% 20%,#2b7ca555,transparent 40%)}
+#startcard{width:min(460px,calc(100vw - 30px));padding:28px;background:#101d2aee;border:1px solid #ffffff30;border-radius:22px;box-shadow:0 25px 100px #0009}
+#startcard h1{font-size:38px;margin:0}
+#startcard p{color:#b8c8d8;line-height:1.5}
+#startcard label{display:block;font-size:13px;margin:14px 0 6px;color:#c9d9e8}
+#startcard button{width:100%;margin-top:12px}
+#startcard .secondary{background:#1c3042}
+#notice{position:fixed;z-index:30;bottom:18px;left:50%;transform:translateX(-50%);background:#101d2aee;border:1px solid #ffffff30;border-radius:12px;padding:11px 16px;display:none;max-width:90vw;text-align:center;font-size:13px}
+#playerlist{font-size:12px;color:#c3d4e4;margin-top:10px;line-height:1.7}
+#maplabel{position:fixed;right:16px;bottom:16px;z-index:4;background:#101b2dcc;padding:10px 13px;border-radius:10px;font-size:12px}
+#mobile{display:none;position:fixed;z-index:6;bottom:100px;left:15px;gap:8px}
+#mobile button{width:48px;height:48px;padding:0;background:#152638dd}
+@media(max-width:700px){
+ #topbar{flex-wrap:wrap}
+ #topbuttons{width:100%;margin:0;justify-content:flex-start}
+ #topbuttons button{font-size:11px;padding:8px}
+ #brand{font-size:16px}
+ #bottomleft{bottom:12px;left:12px}
+ #maplabel{display:none}
+ #mobile{display:grid;grid-template-columns:repeat(3,48px)}
+}
 </style>
 </head>
 <body>
+<div id="game"></div>
 
-<div id="hud">
- <div id="brand">
-  <h1>AP CITY</h1>
-  <small>OPEN WORLD EXPERIENCE</small>
-  <p id="status">CITY READY</p>
- </div>
-
- <div id="buttons">
-  <button onclick="openPanel('phone')">📱 Phone</button>
-  <button onclick="openPanel('missions')">📋 Missions</button>
-  <button onclick="openPanel('garage')">🚘 Garage</button>
-  <button onclick="openPanel('settings')">⚙ Settings</button>
-  <button onclick="openPanel('account')">👤 Account</button>
+<div id="topbar">
+ <div id="brand">AP CITY</div>
+ <div id="status">Offline · Solo mode</div>
+ <div id="topbuttons">
   <button onclick="openPanel('multiplayer')">🌐 Multiplayer</button>
+  <button onclick="openPanel('maps')">🗺️ Worlds</button>
+  <button onclick="openPanel('character')">👤 Character</button>
+  <button onclick="openPanel('garage')">🚗 Garage</button>
+  <button onclick="openPanel('build')">🧱 Build</button>
+  <button onclick="openPanel('missions')">🎯 Missions</button>
+  <button onclick="openPanel('settings')">⚙️ Settings</button>
  </div>
+</div>
 
- <div id="controls">
-  WASD Move / Drive<br>
-  Mouse Look · Click to lock mouse<br>
-  F Enter / Exit car · Shift Sprint<br>
-  ESC Unlock mouse
- </div>
+<div id="bottomleft">
+ <div id="speed">0 km/h</div>
+ <div id="modeText">On foot</div>
+ <div>WASD move · Mouse look · Shift sprint</div>
+ <div>F enter/exit car · E interact · Esc unlock mouse</div>
+</div>
+<div id="crosshair"></div>
+<div id="maplabel">WORLD: <span id="mapName">CITY</span></div>
 
- <div id="speedbox">
-  <div id="speed">0</div>
-  <small id="vehiclelabel">ON FOOT</small>
- </div>
-
- <div id="crosshair"></div>
- <div id="toast"></div>
+<div id="mobile">
+ <button id="up">▲</button><button id="jump">●</button><button id="interact">E</button>
+ <button id="left">◀</button><button id="down">▼</button><button id="right">▶</button>
 </div>
 
 <div id="panel">
- <div id="panelbox">
-  <button id="close" onclick="closePanel()">✕</button>
-  <div id="panelcontent"></div>
- </div>
+ <button class="close" onclick="closePanel()">✕</button>
+ <div id="panelcontent"></div>
 </div>
 
 <div id="start">
- <div id="startbox">
+ <div id="startcard">
   <h1>AP CITY</h1>
-  <p>A living city to explore. Walk the streets, drive around, discover locations, and complete activities.</p>
-  <button onclick="startGame()">ENTER CITY</button>
-  <p><small>Best experienced on a computer with a keyboard and mouse.</small></p>
+  <p>Explore a shared world, drive vehicles, build structures, and play with other people.</p>
+  <label for="playerName">Your player name</label>
+  <input id="playerName" maxlength="20" placeholder="Enter a name (2–20 characters)">
+  <button onclick="startGame()">ENTER AP CITY</button>
+  <p class="paneltext">You need a player name to enter. You can play solo or create/join a multiplayer lobby.</p>
  </div>
 </div>
+<div id="notice"></div>
 
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
-import { io } from "https://cdn.socket.io/4.8.1/socket.io.esm.min.js";
+import {io} from "https://cdn.socket.io/4.8.1/socket.io.esm.min.js";
 
-// ========================================
-// MULTIPLAYER CONNECTION
-// ========================================
+/* -------------------------------------------------------
+   AP CITY - CLIENT
+   Multiplayer server:
+   https://ap-city-multiplayer.onrender.com/
+------------------------------------------------------- */
 
-const multiplayer=io("https://ap-city-multiplayer.onrender.com",{
- autoConnect:false,
- transports:["websocket"]
-});
+const SERVER_URL="https://ap-city-multiplayer.onrender.com/";
+const multiplayer=io(SERVER_URL,{autoConnect:false,transports:["websocket"]});
 
-multiplayer.on("connect",()=>{
- console.log("Connected to AP City multiplayer!");
-});
+const game=document.getElementById("game");
+const statusEl=document.getElementById("status");
+const panel=document.getElementById("panel");
+const panelcontent=document.getElementById("panelcontent");
+const noticeEl=document.getElementById("notice");
 
-multiplayer.on("connect_error",error=>{
- console.error("Multiplayer connection error:",error.message);
- const status=document.getElementById("mpStatus");
- if(status)status.textContent="Connection failed. Try again.";
-});
+let playerName="";
+let playerColor="#3288ff";
+let carColor="#3288ff";
+let characterId="adventurer";
+let carModel="sports";
+let mapId="city";
+let lobbyPin="";
+let isHost=false;
+let inLobby=false;
+let gameStarted=false;
+let driving=false;
+let pointerLocked=false;
+let sensitivity=0.002;
+let quality="high";
+let selectedBuild="wall";
+let collectedItems=new Set();
+let remotePlayers=new Map();
+let buildingObjects=new Map();
+let lastNetworkSend=0;
+let lastMouseMove=0;
+let yaw=0;
+let pitch=-0.18;
+let cameraDistance=8;
+let moveForward=0;
+let moveSide=0;
+let sprinting=false;
+let interactPressed=false;
 
-multiplayer.on("disconnect",()=>{
- console.log("Disconnected from multiplayer.");
-});
-
-// ========================================
-// THREE.JS SCENE
-// ========================================
+const allowedColors=["#3288ff","#ff5757","#35c987","#ffc247","#b17cff","#ff75c8","#ffffff","#35d4d4"];
+const characterOptions=["adventurer","explorer","builder","racer"];
+const carOptions=["sports","sedan","offroad","classic"];
+const mapOptions=["city","island","blockworld","creative","arena"];
+const buildingOptions=["wall","floor","ramp","roof"];
 
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bbbd0);
-scene.fog=new THREE.FogExp2(0xa5c0d0,0.00165);
+scene.background=new THREE.Color("#9bc9e8");
+scene.fog=new THREE.Fog("#9bc9e8",100,420);
 
 const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.1,1000);
-
-const renderer=new THREE.WebGLRenderer({
- antialias:true,
- powerPreference:"high-performance"
-});
-
+const renderer=new THREE.WebGLRenderer({antialias:true});
 renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.setPixelRatio(Math.min(devicePixelRatio,quality==="high"?1.7:1.1));
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.2;
+renderer.toneMappingExposure=1.1;
+game.appendChild(renderer.domElement);
 
-document.body.appendChild(renderer.domElement);
-
-// Lighting
-scene.add(new THREE.HemisphereLight(0xd9edff,0x53604a,2.1));
-
-const sun=new THREE.DirectionalLight(0xffe4bd,3.2);
-sun.position.set(-100,150,90);
+scene.add(new THREE.HemisphereLight(0xd9efff,0x506044,2));
+const sun=new THREE.DirectionalLight(0xfff1d7,2.3);
+sun.position.set(-70,120,55);
 sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
+sun.shadow.mapSize.set(quality==="high"?2048:1024,quality==="high"?2048:1024);
 sun.shadow.camera.left=-180;
 sun.shadow.camera.right=180;
 sun.shadow.camera.top=180;
 sun.shadow.camera.bottom=-180;
-sun.shadow.bias=-0.0002;
 scene.add(sun);
 
-const fillLight=new THREE.DirectionalLight(0xb5d8ff,.65);
-fillLight.position.set(100,50,-100);
-scene.add(fillLight);
-
-const mat=(color,roughness=.8,metalness=0)=>new THREE.MeshStandardMaterial({
- color,roughness,metalness
-});
-
-const asphalt=mat(0x252a30,.96);
-const sidewalk=mat(0x9a9b98);
-const lanePaint=mat(0xe9e5d4);
-const grass=mat(0x526b45);
-
-// Ground
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(850,850),
- grass
-);
-ground.rotation.x=-Math.PI/2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const buildings=[];
-
-function box(w,h,d,material,x,y,z,cast=true){
- const m=new THREE.Mesh(
-  new THREE.BoxGeometry(w,h,d),
-  material
- );
- m.position.set(x,y,z);
- m.castShadow=cast;
- m.receiveShadow=true;
- scene.add(m);
- return m;
-}
-
-// ========================================
-// CITY ROADS
-// ========================================
-
-function road(x,z,w,d){
- box(w,.14,d,asphalt,x,.05,z,false);
-}
-
-road(0,0,650,24);
-road(0,0,24,650);
-
-for(let i=-126;i<=162;i+=36){
- if(i===-18||i===18)continue;
- road(i,0,10,650);
- road(0,i,650,10);
-}
-
-function sidewalkStrip(x,z,w,d){
- box(w,.32,d,sidewalk,x,.17,z,false);
-}
-
-for(let i=-126;i<=162;i+=36){
- if(i===-18||i===18)continue;
- sidewalkStrip(i-6.8,0,3,650);
- sidewalkStrip(i+6.8,0,3,650);
- sidewalkStrip(0,i-6.8,650,3);
- sidewalkStrip(0,i+6.8,650,3);
-}
-
-for(let i=-300;i<=300;i+=10){
- box(.18,.025,4,lanePaint,0,.14,i,false);
- box(4,.025,.18,lanePaint,i,.14,0,false);
-}
-
-for(const side of [-10,10]){
- box(.15,.025,650,lanePaint,side,.14,0,false);
- box(650,.025,.15,lanePaint,0,.14,side,false);
-}
-
-for(let i=-8;i<=8;i+=2){
- box(.8,.03,8,lanePaint,i,.16,-14,false);
- box(.8,.03,8,lanePaint,i,.16,14,false);
- box(8,.03,.8,lanePaint,-14,.16,i,false);
- box(8,.03,.8,lanePaint,14,.16,i,false);
-}
-
-// ========================================
-// BUILDINGS
-// ========================================
-
-const buildingColors=[
- 0x687783,0x92918b,0x8b9aa1,
- 0x535e69,0xa99b87,0x747b83,
- 0x9d9b91,0x536c78
-];
-
-const glassMaterials=[
- mat(0x263e50,.2,.45),
- mat(0x36566a,.25,.4),
- mat(0x7395a5,.22,.35)
-];
-
-const trim=mat(0x333d46,.55,.3);
-const roofMaterial=mat(0x444d55,.8);
-const windowFrame=mat(0x303c45,.5,.3);
-
-function makeBuilding(x,z,w,h,d,color){
- const wall=mat(color,.76,.12);
-
- box(w,h,d,wall,x,h/2,z);
- buildings.push({x,z,hw:w/2,hd:d/2});
-
- box(w+.7,.45,d+.7,trim,x,h+.2,z,false);
- box(w*.55,.7,d*.55,roofMaterial,x,h+.75,z,false);
-
- box(w*.22,1.1,d*.2,trim,x-w*.23,h+1.1,z,false);
- box(w*.16,.65,d*.18,trim,x+w*.2,h+1,z+.2,false);
-
- const floorHeight=3.1;
- const floors=Math.max(1,Math.floor((h-3)/floorHeight));
- const columns=Math.max(2,Math.floor(w/3.1));
-
- for(let floor=0;floor<floors;floor++){
-  const y=2+floor*floorHeight;
-
-  for(let col=0;col<columns;col++){
-   const px=x-w/2+(col+.5)*w/columns;
-   const windowMaterial=glassMaterials[
-    Math.floor(Math.random()*glassMaterials.length)
-   ];
-
-   box(w/columns*.66,1.65,.08,windowMaterial,px,y,z+d/2+.06,false);
-   box(w/columns*.66,1.65,.08,windowMaterial,px,y,z-d/2-.06,false);
-
-   box(w/columns*.72,.09,.12,windowFrame,px,y-.88,z+d/2+.08,false);
-   box(w/columns*.72,.09,.12,windowFrame,px,y-.88,z-d/2-.08,false);
-  }
-
-  const rows=Math.max(2,Math.floor(d/3.2));
-
-  for(let col=0;col<rows;col++){
-   const pz=z-d/2+(col+.5)*d/rows;
-   const windowMaterial=glassMaterials[
-    Math.floor(Math.random()*glassMaterials.length)
-   ];
-
-   box(.08,1.65,d/rows*.66,windowMaterial,x+w/2+.06,y,pz,false);
-   box(.08,1.65,d/rows*.66,windowMaterial,x-w/2-.06,y,pz,false);
-  }
- }
-
- box(w*.72,2.4,.12,glassMaterials[1],x,.3,z+d/2+.1,false);
- box(w*.76,.18,.18,trim,x,.9,z+d/2+.17,false);
- box(1.5,2.3,.15,windowFrame,x+w*.25,1.15,z+d/2+.2,false);
-}
-
-for(let x=-130;x<=130;x+=36){
- for(let z=-130;z<=130;z+=36){
-  if(Math.abs(x)<25||Math.abs(z)<25)continue;
-
-  const w=17+Math.random()*6;
-  const d=17+Math.random()*6;
-  let h=18+Math.random()*48;
-
-  if(Math.abs(x)<95&&Math.abs(z)<95){
-   h+=Math.random()*35;
-  }
-
-  makeBuilding(
-   x+(Math.random()-.5)*3,
-   z+(Math.random()-.5)*3,
-   w,h,d,
-   buildingColors[Math.floor(Math.random()*buildingColors.length)]
-  );
- }
-}
-
-// ========================================
-// TREES AND PARK
-// ========================================
-
-function tree(x,z,scale=1){
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.22*scale,.34*scale,3.5*scale,8),
-  mat(0x60432c)
- );
- trunk.position.set(x,1.75*scale,z);
- trunk.castShadow=true;
- scene.add(trunk);
-
- const crown=new THREE.Mesh(
-  new THREE.IcosahedronGeometry(2.1*scale,1),
-  mat(0x28573b,.9)
- );
- crown.position.set(x,4.1*scale,z);
- crown.castShadow=true;
- crown.receiveShadow=true;
- scene.add(crown);
-
- const crown2=new THREE.Mesh(
-  new THREE.IcosahedronGeometry(1.45*scale,1),
-  mat(0x356b45)
- );
- crown2.position.set(x+.8*scale,4.8*scale,z+.4*scale);
- crown2.castShadow=true;
- scene.add(crown2);
-}
-
-box(55,.12,55,mat(0x456d45),95,.08,95,false);
-
-for(let i=65;i<=125;i+=12){
- tree(i,68,1.1);
- tree(i,122,1);
-}
-
-for(let i=75;i<=115;i+=12){
- tree(65,i,1);
- tree(125,i,1.1);
-}
-
-for(let i=-260;i<=260;i+=28){
- if(Math.abs(i)<25)continue;
- tree(i,17,.8);
- tree(i,-17,.8);
- tree(17,i,.8);
- tree(-17,i,.8);
-}
-
-// Streetlights
-function streetlight(x,z){
- const metal=mat(0x343b42,.35,.7);
- box(.22,7.5,.22,metal,x,3.75,z);
- box(1.8,.16,.18,metal,x+.75,7.45,z);
-
- const bulb=new THREE.Mesh(
-  new THREE.BoxGeometry(.65,.15,.5),
-  mat(0xffe4a8,.2)
- );
- bulb.position.set(x+1.35,7.3,z);
- scene.add(bulb);
-}
-
-for(let i=-280;i<=280;i+=42){
- streetlight(13,i);
- streetlight(-13,i);
- streetlight(i,13);
- streetlight(i,-13);
-}
-
-// ========================================
-// LOCAL PLAYER
-// ========================================
-
-const player=new THREE.Group();
-
-const body=new THREE.Mesh(
- new THREE.CapsuleGeometry(.48,.95,5,10),
- mat(0x246cbd)
-);
-body.position.y=1.05;
-body.castShadow=true;
-player.add(body);
-
-const head=new THREE.Mesh(
- new THREE.SphereGeometry(.29,20,16),
- mat(0xc99570)
-);
-head.position.y=1.9;
-head.castShadow=true;
-player.add(head);
-
-scene.add(player);
-player.position.set(5,0,5);
-
-// ========================================
-// PLAYER VEHICLE
-// ========================================
-
-function makeCar(color=0x2474c8){
- const car=new THREE.Group();
-
- const paint=mat(color,.27,.65);
- const darkPaint=mat(0x18232d,.3,.5);
- const black=mat(0x10151b,.4,.1);
- const glass=mat(0x172c3c,.16,.55);
- const chrome=mat(0xb9c6cc,.25,.85);
- const rubber=mat(0x111315,.95);
-
- const headlightMat=new THREE.MeshStandardMaterial({
-  color:0xffffff,
-  emissive:0xffe6b0,
-  emissiveIntensity:1.4
- });
-
- const tailLightMat=new THREE.MeshStandardMaterial({
-  color:0xff1717,
-  emissive:0xff0808,
-  emissiveIntensity:1.1
- });
-
- function part(w,h,d,material,x,y,z){
-  const mesh=new THREE.Mesh(
-   new THREE.BoxGeometry(w,h,d),
-   material
-  );
-  mesh.position.set(x,y,z);
-  mesh.castShadow=true;
-  mesh.receiveShadow=true;
-  car.add(mesh);
-  return mesh;
- }
-
- part(2.5,.48,4.8,paint,0,.85,0);
- part(2.38,.35,3.9,paint,0,1.12,-.05);
- part(2.35,.3,1.45,paint,0,1.2,1.45);
- part(2.35,.34,1.2,paint,0,1.15,-1.65);
-
- part(2.5,.3,.2,darkPaint,0,.65,2.42);
- part(2.5,.3,.2,darkPaint,0,.65,-2.42);
-
- part(1.85,.18,2.45,paint,0,2.05,-.25);
- part(1.86,.9,.09,glass,0,1.65,.98);
- part(1.86,.85,.09,glass,0,1.65,-1.48);
-
- for(const side of [-1,1]){
-  part(.09,.78,1.95,glass,side*.96,1.65,-.25);
-  part(.3,.13,.22,darkPaint,side*1.3,1.65,.75);
-  part(.1,.18,.12,chrome,side*1.43,1.65,.75);
-  part(.035,.08,1.5,chrome,side*1.22,1.08,-.15);
- }
-
- part(1.05,.27,.06,black,0,.91,2.46);
- part(.9,.045,.035,chrome,0,.94,2.5);
-
- for(const side of [-1,1]){
-  part(.52,.24,.08,headlightMat,side*.82,1.12,2.43);
-  part(.45,.13,.08,tailLightMat,side*.82,1.08,-2.43);
- }
-
- const wheels=[];
-
- for(const x of [-1,1]){
-  for(const z of [-1.55,1.55]){
-   const wheel=new THREE.Group();
-   wheel.position.set(x*1.27,.53,z);
-
-   const tire=new THREE.Mesh(
-    new THREE.CylinderGeometry(.48,.48,.3,24),
-    rubber
-   );
-   tire.rotation.z=Math.PI/2;
-   tire.castShadow=true;
-   wheel.add(tire);
-
-   const rim=new THREE.Mesh(
-    new THREE.CylinderGeometry(.27,.27,.32,16),
-    chrome
-   );
-   rim.rotation.z=Math.PI/2;
-   wheel.add(rim);
-
-   const center=new THREE.Mesh(
-    new THREE.CylinderGeometry(.11,.11,.34,16),
-    darkPaint
-   );
-   center.rotation.z=Math.PI/2;
-   wheel.add(center);
-
-   for(let i=0;i<5;i++){
-    const spoke=new THREE.Mesh(
-     new THREE.BoxGeometry(.055,.43,.055),
-     chrome
-    );
-    spoke.rotation.z=i*Math.PI/5;
-    spoke.position.x=x*.17;
-    wheel.add(spoke);
-   }
-
-   car.add(wheel);
-   wheels.push(wheel);
-  }
- }
-
- part(1.8,.18,3.5,black,0,.48,0);
-
- for(const side of [-1,1]){
-  const exhaust=new THREE.Mesh(
-   new THREE.CylinderGeometry(.09,.09,.18,12),
-   chrome
-  );
-  exhaust.rotation.x=Math.PI/2;
-  exhaust.position.set(side*.65,.62,-2.5);
-  car.add(exhaust);
- }
-
- car.userData.wheels=wheels;
- car.userData.paint=paint;
-
- return car;
-}
-
-const car=makeCar();
-car.position.set(8,0,16);
-scene.add(car);
-
-// ========================================
-// GAME STATE AND CONTROLS
-// ========================================
-
+const clock=new THREE.Clock();
 const keys={};
+const player={
+ x:5,y:0,z:5,rotation:0,
+ vx:0,vz:0,
+ mesh:null,tag:null
+};
+let car={
+ x:8,y:0,z:16,rotation:0,
+ mesh:null
+};
 
-let yaw=0;
-let pitch=-.22;
-let lastMouseMove=performance.now();
-let locked=false;
-let started=false;
-let inCar=false;
-let speed=0;
-let quality="High";
-let sensitivity=.002;
-let missionDone=0;
-let checkpoint=new THREE.Vector3(70,0,-70);
-let lastTime=0;
-
-addEventListener("keydown",e=>{
- keys[e.key.toLowerCase()]=true;
-
- if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase())){
-  e.preventDefault();
- }
-
- if(e.key.toLowerCase()==="f"&&started)toggleCar();
- if(e.key==="Escape")document.exitPointerLock();
-});
-
-addEventListener("keyup",e=>{
- keys[e.key.toLowerCase()]=false;
-});
-
-addEventListener("blur",()=>{
- for(const k in keys)keys[k]=false;
-});
-
-renderer.domElement.addEventListener("click",()=>{
- if(started&&!document.getElementById("panel").classList.contains("open")){
-  renderer.domElement.requestPointerLock();
- }
-});
-
-document.addEventListener("pointerlockchange",()=>{
- locked=document.pointerLockElement===renderer.domElement;
-});
-
-document.addEventListener("mousemove",e=>{
- if(!locked)return;
-
- lastMouseMove=performance.now();
-
- yaw-=e.movementX*sensitivity;
- pitch-=e.movementY*sensitivity;
- pitch=Math.max(-.85,Math.min(.3,pitch));
-});
-
-// ========================================
-// COLLISION AND VEHICLE ENTRY
-// ========================================
-
-function blocked(x,z,r=.8){
- for(const b of buildings){
-  if(Math.abs(x-b.x)<b.hw+r&&Math.abs(z-b.z)<b.hd+r){
-   return true;
-  }
- }
- return false;
+function material(color,roughness=.8,metalness=0){
+ return new THREE.MeshStandardMaterial({color,roughness,metalness});
 }
-
-function toggleCar(){
- const distance=player.position.distanceTo(car.position);
-
- if(!inCar&&distance<8){
-  inCar=true;
-  player.visible=false;
-  notify("You entered your car. Use WASD to drive.");
- }else if(inCar){
-  inCar=false;
-  player.visible=true;
-  player.position.copy(car.position).add(new THREE.Vector3(3,0,0));
-  notify("You exited your car.");
- }
+function box(parent,x,y,z,w,h,d,color,opts={}){
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color,opts.roughness??.8,opts.metalness??0));
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
 }
-
-// ========================================
-// MOVEMENT
-// ========================================
-
-function move(dt){
- const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
- const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
-
- if(inCar){
-  const acceleration=forward*22;
-  speed+=acceleration*dt;
-  speed*=Math.pow(.985,dt*60);
-  speed=Math.max(-13,Math.min(36,speed));
-
-  const turn=side*dt*(1.3+Math.min(Math.abs(speed)/20,1));
-
-  if(Math.abs(speed)>.5){
-   car.rotation.y-=turn*Math.sign(speed);
-  }
-
-  const dx=Math.sin(car.rotation.y)*speed*dt;
-  const dz=Math.cos(car.rotation.y)*speed*dt;
-  const nx=car.position.x+dx;
-  const nz=car.position.z+dz;
-
-  if(!blocked(nx,nz,2)){
-   car.position.x=nx;
-   car.position.z=nz;
-  }else{
-   speed=0;
-  }
-
-  player.position.copy(car.position);
-
-  if(car.userData.wheels){
-   car.userData.wheels.forEach(wheel=>{
-    wheel.rotation.x-=speed*dt/.48;
-   });
-  }
-
-  document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);
-  document.getElementById("vehiclelabel").textContent="KM/H";
-
- }else{
-  const length=Math.hypot(forward,side);
-
-  if(length){
-   const f=forward/length;
-   const s=side/length;
-
-   const fx=-Math.sin(yaw);
-   const fz=-Math.cos(yaw);
-   const rx=Math.cos(yaw);
-   const rz=-Math.sin(yaw);
-
-   const velocity=(keys.shift?13:7)*dt;
-   const dx=(fx*f+rx*s)*velocity;
-   const dz=(fz*f+rz*s)*velocity;
-
-   const nx=player.position.x+dx;
-   const nz=player.position.z+dz;
-
-   if(!blocked(nx,player.position.z))player.position.x=nx;
-   if(!blocked(player.position.x,nz))player.position.z=nz;
-
-   player.rotation.y=Math.atan2(-dx,-dz);
-  }
-
-  document.getElementById("speed").textContent=keys.shift?"RUN":"WALK";
-  document.getElementById("vehiclelabel").textContent="ON FOOT";
- }
+function cylinder(parent,x,y,z,r1,r2,h,color,segments=12){
+ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material(color));
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ mesh.receiveShadow=true;
+ parent.add(mesh);
+ return mesh;
 }
-
-// ========================================
-// THIRD-PERSON CAMERA
-// ========================================
-
-function updateCamera(dt){
- const target=inCar?car.position:player.position;
- const targetYaw=inCar?car.rotation.y:player.rotation.y;
-
- // When mouse movement stops, smoothly return behind the player.
- if(!locked||performance.now()-lastMouseMove>850){
-  const difference=Math.atan2(
-   Math.sin(targetYaw-yaw),
-   Math.cos(targetYaw-yaw)
-  );
-
-  yaw+=difference*(1-Math.exp(-3.5*dt));
-  pitch+=(-.22-pitch)*(1-Math.exp(-3*dt));
- }
-
- const distance=inCar?11:8;
- const height=inCar?4.5:4;
-
- const desired=new THREE.Vector3(
-  target.x+Math.sin(yaw)*distance*Math.cos(pitch),
-  target.y+height-Math.sin(pitch)*distance,
-  target.z+Math.cos(yaw)*distance*Math.cos(pitch)
- );
-
- camera.position.lerp(desired,1-Math.exp(-5*dt));
- camera.lookAt(target.x,target.y+(inCar?1.2:1.4),target.z);
+function sphere(parent,x,y,z,r,color){
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),material(color));
+ mesh.position.set(x,y,z);
+ mesh.castShadow=true;
+ parent.add(mesh);
+ return mesh;
 }
-
-// ========================================
-// NOTIFICATIONS AND MENUS
-// ========================================
-
-function notify(message){
- const el=document.getElementById("toast");
- el.textContent=message;
- el.classList.add("show");
-
- clearTimeout(notify.timer);
-
- notify.timer=setTimeout(()=>{
-  el.classList.remove("show");
- },2600);
-}
-
-function openPanel(name){
- document.exitPointerLock();
-
- const panel=document.getElementById("panel");
- const content=document.getElementById("panelcontent");
-
- const views={
-  phone:`
-   <h2>📱 AP Phone</h2>
-   <p>Your city companion.</p>
-   <button onclick="openPanel('missions')">Missions</button>
-   <button onclick="openPanel('garage')">Garage</button>
-   <button onclick="openPanel('map')">City map</button>
-  `,
-
-  missions:`
-   <h2>📋 Activities</h2>
-   <p><b>Explore the city</b><br>Travel to the blue checkpoint marked on your map.</p>
-   <p>Completed activities: ${missionDone}</p>
-   <button onclick="startMission()">Start exploration</button>
-  `,
-
-  garage:`
-   <h2>🚘 Garage</h2>
-   <p>Your current vehicle is parked near the starting area.</p>
-   <button onclick="teleportToCar()">Find my car</button>
-   <button onclick="changeCarColor()">Change car color</button>
-   <p>Press F near the car to enter or exit.</p>
-  `,
-
-  settings:`
-   <h2>⚙ Settings</h2>
-   <p>Mouse sensitivity</p>
-   <input id="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${sensitivity}" oninput="setSensitivity(this.value)">
-   <p>Graphics quality</p>
-   <button onclick="setQuality('High')">High</button>
-   <button onclick="setQuality('Medium')">Medium</button>
-   <button onclick="setQuality('Low')">Low</button>
-   <p>Current quality: ${quality}</p>
-  `,
-
-  account:`
-   <h2>👤 Account</h2>
-   <p>Guest mode is available. Your progress in this demo is stored in this browser session only.</p>
-   <button onclick="notify('Guest mode active')">Continue as guest</button>
-   <p>Online accounts will be connected in a later backend integration stage.</p>
-  `,
-
-  multiplayer:`
-   <h2>🌐 AP City Multiplayer</h2>
-   <p>Play together in the same online city.</p>
-
-   <input id="mpName" placeholder="Your player name" maxlength="20">
-
-   <div class="mp-section">
-    <h3>👑 Host a Lobby</h3>
-    <p>Create a lobby and invite your friends.</p>
-    <button onclick="hostMultiplayerLobby()">Host Lobby</button>
-    <h2 id="mpHostPin"></h2>
-   </div>
-
-   <div class="mp-section">
-    <h3>🚗 Join a Lobby</h3>
-    <p>Enter your friend's four-digit PIN.</p>
-    <input id="mpJoinPin" placeholder="Enter 4-digit PIN" maxlength="4" inputmode="numeric">
-    <button onclick="joinMultiplayerLobby()">Join Lobby</button>
-   </div>
-
-   <hr>
-
-   <h3>👥 Lobby Players</h3>
-   <p id="mpStatus">Not connected</p>
-   <p id="mpPlayers">Players online: 0 / 32</p>
-   <div id="mpPlayerList"></div>
-
-   <button onclick="disconnectMultiplayer()">Leave Lobby</button>
-  `,
-
-  map:`
-   <h2>🗺 AP City Map</h2>
-   <p>Your live position, vehicle, roads, and buildings.</p>
-   <canvas id="cityMap" width="360" height="360"></canvas>
-   <p>🔵 You &nbsp; 🔴 Your vehicle &nbsp; ▪ Buildings</p>
-   <button onclick="closePanel()">Return to City</button>
-  `
- };
-
- content.innerHTML=views[name]||views.phone;
- panel.classList.add("open");
-
- if(name==="multiplayer"){
-  updateMultiplayerPlayerList();
- }
-
- if(name==="map"){
-  drawCityMap();
- }
-}
-
-function closePanel(){
- document.getElementById("panel").classList.remove("open");
-}
-
-function startMission(){
- missionDone++;
- checkpoint.set(
-  70+Math.random()*45,
-  0,
-  -70-Math.random()*45
- );
-
- notify("Activity started. Explore the city!");
- closePanel();
-}
-
-function teleportToCar(){
- player.position.copy(car.position).add(new THREE.Vector3(5,0,0));
- closePanel();
- notify("Your car is nearby.");
-}
-
-function changeCarColor(){
- const colors=[
-  0x2474c8,0xc43b3b,0xeeeeee,0x202020,
-  0x35a56b,0xd9a52d,0x8c55bb
- ];
-
- const color=colors[Math.floor(Math.random()*colors.length)];
-
- if(car.userData.paint){
-  car.userData.paint.color.setHex(color);
- }
-
- notify("Vehicle paint updated!");
-}
-
-function setSensitivity(v){
- sensitivity=Number(v);
-}
-
-function setQuality(v){
- quality=v;
- renderer.shadowMap.enabled=v!=="Low";
-
- renderer.setPixelRatio(
-  Math.min(devicePixelRatio,v==="High"?1.7:v==="Medium"?1.2:1)
- );
-
- notify("Graphics set to "+v);
-}
-
-function startGame(){
- started=true;
- document.getElementById("start").style.display="none";
- notify("Welcome to AP City. Click the city to lock your mouse.");
-}
-
-// ========================================
-// LIVE CITY MAP
-// ========================================
-
-function drawCityMap(){
- const canvas=document.getElementById("cityMap");
- if(!canvas)return;
-
- const ctx=canvas.getContext("2d");
- const size=360;
- const scale=size/650;
-
- const mapX=x=>size/2+x*scale;
- const mapY=z=>size/2+z*scale;
-
- ctx.clearRect(0,0,size,size);
- ctx.fillStyle="#38543e";
- ctx.fillRect(0,0,size,size);
-
- // Roads
- ctx.fillStyle="#343b43";
-
- for(let i=-300;i<=300;i+=36){
-  ctx.fillRect(mapX(i-5),0,10*scale,size);
-  ctx.fillRect(0,mapY(i-5),size,10*scale);
- }
-
- ctx.fillRect(mapX(-12),0,24*scale,size);
- ctx.fillRect(0,mapY(-12),size,24*scale);
-
- // Building blocks
- ctx.fillStyle="#8999a4";
-
- for(const b of buildings){
-  ctx.fillRect(
-   mapX(b.x-b.hw),
-   mapY(b.z-b.hd),
-   Math.max(2,b.hw*2*scale),
-   Math.max(2,b.hd*2*scale)
-  );
- }
-
- // Park
- ctx.fillStyle="#527d4d";
- ctx.fillRect(mapX(67),mapY(67),55*scale,55*scale);
-
- // Mission checkpoint
- if(missionDone>0){
-  ctx.fillStyle="#f3d45b";
-  ctx.beginPath();
-  ctx.arc(mapX(checkpoint.x),mapY(checkpoint.z),5,0,Math.PI*2);
-  ctx.fill();
- }
-
- // Your car
- ctx.fillStyle="#ef5555";
- ctx.beginPath();
- ctx.arc(mapX(car.position.x),mapY(car.position.z),5,0,Math.PI*2);
- ctx.fill();
-
- // Your player
- const position=inCar?car.position:player.position;
-
- ctx.fillStyle="#48a9ff";
- ctx.beginPath();
- ctx.arc(mapX(position.x),mapY(position.z),6,0,Math.PI*2);
- ctx.fill();
-
- ctx.strokeStyle="white";
- ctx.lineWidth=2;
- ctx.stroke();
-}
-
-// ========================================
-// MULTIPLAYER REMOTE CHARACTERS
-// ========================================
-
-let multiplayerPlayers=[];
-let remotePlayers=new Map();
-let myPlayerId=null;
-let networkTimer=0;
-
-function createRemoteCar(){
- const group=new THREE.Group();
-
- const bodyMesh=new THREE.Mesh(
-  new THREE.BoxGeometry(2.4,.8,4.5),
-  mat(0xd64a4a,.35,.4)
- );
- bodyMesh.position.y=.9;
- group.add(bodyMesh);
-
- const cabin=new THREE.Mesh(
-  new THREE.BoxGeometry(1.8,.85,2.2),
-  mat(0x243e50,.2,.4)
- );
- cabin.position.set(0,1.65,-.2);
- group.add(cabin);
-
- const wheelMaterial=mat(0x111315,.9);
-
- for(const x of [-1.2,1.2]){
-  for(const z of [-1.5,1.5]){
-   const wheel=new THREE.Mesh(
-    new THREE.CylinderGeometry(.42,.42,.25,12),
-    wheelMaterial
-   );
-   wheel.rotation.z=Math.PI/2;
-   wheel.position.set(x,.45,z);
-   group.add(wheel);
-  }
- }
-
- return group;
-}
-
-function createRemotePlayer(data){
- if(!data||!data.id||data.id===myPlayerId)return;
-
- if(remotePlayers.has(data.id))return;
-
- const avatar=new THREE.Group();
-
- const color=new THREE.Color().setHSL(
-  (Array.from(data.id).reduce((a,c)=>a+c.charCodeAt(0),0)%360)/360,
-  .7,
-  .55
- );
-
- const remoteBody=new THREE.Mesh(
-  new THREE.CapsuleGeometry(.48,.95,5,10),
-  new THREE.MeshStandardMaterial({color})
- );
- remoteBody.position.y=1.05;
- remoteBody.castShadow=true;
- avatar.add(remoteBody);
-
- const remoteHead=new THREE.Mesh(
-  new THREE.SphereGeometry(.29,16,12),
-  mat(0xc99570)
- );
- remoteHead.position.y=1.9;
- avatar.add(remoteHead);
-
- const remoteCar=createRemoteCar();
- remoteCar.visible=false;
-
- scene.add(avatar);
- scene.add(remoteCar);
-
- remotePlayers.set(data.id,{
-  avatar,
-  car:remoteCar,
-  targetPosition:new THREE.Vector3(
-   Number(data.x)||0,
-   Number(data.y)||0,
-   Number(data.z)||0
-  ),
-  targetRotation:Number(data.rotation)||0,
-  vehicle:Boolean(data.vehicle)
+function clearWorld(){
+ const remove=[];
+ scene.children.forEach(o=>{
+  if(o.userData.worldObject)remove.push(o);
  });
-
- updateRemotePlayer(data);
+ remove.forEach(o=>scene.remove(o));
+ buildingObjects.forEach(o=>scene.remove(o));
+ buildingObjects.clear();
+}
+function addWorldObject(obj){
+ obj.userData.worldObject=true;
+ scene.add(obj);
+ return obj;
 }
 
-function updateRemotePlayer(data){
- if(!data||!data.id)return;
-
- let remote=remotePlayers.get(data.id);
-
- if(!remote){
-  createRemotePlayer(data);
-  remote=remotePlayers.get(data.id);
+function makeRoad(x,z,w,d){
+ box(scene,x,.025,z,w,.05,d,"#252d35");
+ if(w>d){
+  for(let i=-Math.floor(w/12);i<=Math.floor(w/12);i++){
+   box(scene,x+i*12,.06,z,5,.025,.22,"#e6d7a0");
+  }
+ }else{
+  for(let i=-Math.floor(d/12);i<=Math.floor(d/12);i++){
+   box(scene,x,.06,z+i*12,.22,.025,5,"#e6d7a0");
+  }
  }
-
- if(!remote)return;
-
- remote.targetPosition.set(
-  Number(data.x)||0,
-  Number(data.y)||0,
-  Number(data.z)||0
- );
-
- remote.targetRotation=Number(data.rotation)||0;
- remote.vehicle=Boolean(data.vehicle);
-
- remote.avatar.visible=!remote.vehicle;
- remote.car.visible=remote.vehicle;
+}
+function makeBuilding(x,z,w,h,d,color){
+ const group=new THREE.Group();
+ const body=box(group,0,h/2,0,w,h,d,color);
+ body.castShadow=true;
+ const roof=box(group,0,h+.12,0,w+.4,.25,d+.4,"#303b48");
+ for(let y=2;y<h-1;y+=3){
+  for(let xx=-w/2+1.2;xx<w/2-1;xx+=2.5){
+   for(const side of [-1,1]){
+    box(group,xx,y,side*(d/2+.025),.9,1.35,.06,"#8ec7e8");
+   }
+  }
+  for(let zz=-d/2+1.2;zz<d/2-1;zz+=2.5){
+   for(const side of [-1,1]){
+    box(group,side*(w/2+.025),y,zz,.06,1.35,.9,"#8ec7e8");
+   }
+  }
+ }
+ group.position.set(x,0,z);
+ addWorldObject(group);
+}
+function makeTree(x,z,palm=false){
+ const g=new THREE.Group();
+ cylinder(g,0,2,0,.35,.5,4,"#76502e");
+ if(palm){
+  for(let i=0;i<6;i++){
+   const a=i*Math.PI/3;
+   const leaf=box(g,Math.sin(a)*1.5,4,Math.cos(a)*1.5,.45,.15,3,"#27834d");
+   leaf.rotation.y=a;
+   leaf.rotation.x=-.25;
+  }
+ }else{
+  const crown=sphere(g,0,4.2,0,2.1,"#277849");
+  sphere(g,-1,4.1,.3,1.25,"#318b50");
+  sphere(g,1,4.2,-.3,1.3,"#236d43");
+ }
+ g.position.set(x,0,z);
+ addWorldObject(g);
+}
+function buildCity(){
+ scene.background=new THREE.Color("#9bc9e8");
+ scene.fog.color.set("#9bc9e8");
+ box(scene,0,-.35,0,850,.5,850,"#536d51");
+ for(let i=-5;i<=5;i++){
+  makeRoad(i*65,0,14,780);
+  makeRoad(0,i*65,780,14);
+ }
+ for(let x=-5;x<=5;x++){
+  for(let z=-5;z<=5;z++){
+   if(Math.abs(x)<1&&Math.abs(z)<1)continue;
+   if((x+z)%3===0)continue;
+   const w=18+(Math.abs(x*7+z*3)%9);
+   const d=18+(Math.abs(z*5+x*2)%9);
+   const h=12+(Math.abs(x*17+z*11)%65);
+   const colors=["#657d91","#7c8992","#a1a6a7","#526c80","#8d8277","#6c7888"];
+   makeBuilding(x*65+30,z*65+30,w,h,d,colors[Math.abs(x*13+z*7)%colors.length]);
+  }
+ }
+ for(let i=-4;i<=4;i++){
+  makeTree(i*9,105);
+  makeTree(i*9,130);
+  makeTree(105,i*9);
+  makeTree(130,i*9);
+ }
+ for(let i=0;i<30;i++){
+  const x=((i*37)%280)-140;
+  const z=((i*71)%280)-140;
+  if(Math.abs(x%65)<13||Math.abs(z%65)<13)continue;
+  makeTree(x,z);
+ }
+}
+function buildIsland(){
+ scene.background=new THREE.Color("#79c6e7");
+ scene.fog.color.set("#79c6e7");
+ box(scene,0,-.5,0,900,1,900,"#267fa2");
+ const island=new THREE.Mesh(new THREE.CylinderGeometry(170,190,5,64),material("#d7c28c"));
+ island.position.y=1;
+ island.receiveShadow=true;
+ addWorldObject(island);
+ const grass=new THREE.Mesh(new THREE.CylinderGeometry(145,160,3,64),material("#609d53"));
+ grass.position.y=3.8;
+ addWorldObject(grass);
+ for(let i=0;i<35;i++){
+  const a=i*2.399;
+  const r=25+(i%7)*15;
+  makeTree(Math.cos(a)*r,Math.sin(a)*r,true);
+ }
+ for(let i=0;i<12;i++){
+  makeBuilding(Math.cos(i*.52)*85,Math.sin(i*.52)*85,12,8+(i%4)*3,12,"#b9a184");
+ }
+}
+function buildBlockWorld(){
+ scene.background=new THREE.Color("#9dd4f5");
+ scene.fog.color.set("#9dd4f5");
+ box(scene,0,-.5,0,850,1,850,"#69a85c");
+ const palette=["#7b8794","#9b7653","#d1b46b","#5b9dce","#c56d57"];
+ for(let x=-12;x<=12;x++){
+  for(let z=-12;z<=12;z++){
+   const h=2+Math.abs((x*7+z*11)%6);
+   for(let y=0;y<h;y++){
+    box(scene,x*8,y*8+4,z*8,7.9,7.9,7.9,palette[Math.abs(x*3+z*5+y)%palette.length]);
+   }
+  }
+ }
+}
+function buildCreative(){
+ scene.background=new THREE.Color("#9dc9ed");
+ scene.fog.color.set("#9dc9ed");
+ box(scene,0,-.5,0,850,1,850,"#5d9b63");
+ for(let i=-20;i<=20;i++){
+  box(scene,i*10,.02,0,.035,.025,800,"#a9d5a2");
+  box(scene,0,.02,i*10,800,.025,.035,"#a9d5a2");
+ }
+}
+function buildArena(){
+ scene.background=new THREE.Color("#788da7");
+ scene.fog.color.set("#788da7");
+ box(scene,0,-.5,0,220,1,220,"#343d4b");
+ box(scene,0,3,-110,220,6,4,"#65778b");
+ box(scene,0,3,110,220,6,4,"#65778b");
+ box(scene,-110,3,0,4,6,220,"#65778b");
+ box(scene,110,3,0,4,6,220,"#65778b");
+ for(let i=0;i<14;i++){
+  const x=((i*37)%150)-75;
+  const z=((i*59)%150)-75;
+  box(scene,x,2,z,8,4,8,i%2?"#596d88":"#8a6a52");
+ }
+}
+function buildMap(id){
+ clearWorld();
+ mapId=mapOptions.includes(id)?id:"city";
+ if(mapId==="city")buildCity();
+ if(mapId==="island")buildIsland();
+ if(mapId==="blockworld")buildBlockWorld();
+ if(mapId==="creative")buildCreative();
+ if(mapId==="arena")buildArena();
+ document.getElementById("mapName").textContent=mapId.toUpperCase();
+ player.x=5;player.z=5;player.y=0;
+ car.x=8;car.z=16;
+ if(player.mesh)player.mesh.position.set(player.x,0,player.z);
+ if(car.mesh)car.mesh.position.set(car.x,0,car.z);
 }
 
-function animateRemotePlayers(dt){
- for(const remote of remotePlayers.values()){
-  const position=remote.targetPosition;
-  const rotation=remote.targetRotation;
-
-  const object=remote.vehicle?remote.car:remote.avatar;
-
-  object.position.lerp(position,1-Math.exp(-12*dt));
-
-  const difference=Math.atan2(
-   Math.sin(rotation-object.rotation.y),
-   Math.cos(rotation-object.rotation.y)
-  );
-
-  object.rotation.y+=difference*(1-Math.exp(-12*dt));
+function makeNameTag(name,color){
+ const canvas=document.createElement("canvas");
+ canvas.width=512;canvas.height=128;
+ const ctx=canvas.getContext("2d");
+ ctx.fillStyle="rgba(9,19,31,.82)";
+ ctx.beginPath();
+ ctx.roundRect(12,12,488,104,24);
+ ctx.fill();
+ ctx.strokeStyle=color;
+ ctx.lineWidth=5;
+ ctx.stroke();
+ ctx.font="bold 44px Arial";
+ ctx.textAlign="center";
+ ctx.textBaseline="middle";
+ ctx.fillStyle="#ffffff";
+ ctx.fillText(String(name||"Player").slice(0,20),256,65);
+ const tex=new THREE.CanvasTexture(canvas);
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthTest:false}));
+ sprite.scale.set(4.2,1.05,1);
+ return sprite;
+}
+function makeCharacter(color,id="adventurer"){
+ const g=new THREE.Group();
+ const c=material(color);
+ const dark=material("#202b38");
+ const skin=material("#d7a47c");
+ const body= new THREE.Mesh(new THREE.CapsuleGeometry(.48,.9,4,8),c);
+ body.position.y=1.25;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);
+ head.position.y=2.05;head.castShadow=true;g.add(head);
+ const legs=[];
+ for(const x of [-.2,.2]){
+  const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.65,.24),dark);
+  leg.position.set(x,.42,0);leg.castShadow=true;g.add(leg);legs.push(leg);
+ }
+ const tag=makeNameTag(playerName,color);
+ tag.position.y=2.9;g.add(tag);
+ g.userData.legs=legs;
+ return g;
+}
+function makeCar(color,model="sports"){
+ const g=new THREE.Group();
+ const paint=material(color,.35,.35);
+ const glass=material("#9bc8dd",.18,.2);
+ const rubber=material("#14181e");
+ const bodyH=model==="offroad"?1.1:.75;
+ box(g,0,.65,0,2.5,bodyH,4.5,color,{roughness:.35,metalness:.3});
+ box(g,0,1.35,-.15,2.05,.8,2.25,"#263c50");
+ box(g,0,1.38,-.15,1.94,.68,2.1,"#a3d3e7");
+ box(g,0,.55,2.05,2.4,.25,.18,"#252a31");
+ for(const x of [-1.2,1.2]){
+  for(const z of [-1.45,1.45]){
+   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.48,.48,.3,16),rubber);
+   wheel.rotation.z=Math.PI/2;
+   wheel.position.set(x,.48,z);
+   wheel.castShadow=true;g.add(wheel);
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.32,12),material("#aeb8c0",.3,.7));
+   hub.rotation.z=Math.PI/2;hub.position.copy(wheel.position);g.add(hub);
+  }
+ }
+ for(const x of [-.8,.8]){
+  box(g,x,.83,-2.22,.45,.22,.08,"#fff2c2");
+  box(g,x,.83,2.22,.45,.22,.08,"#f04444");
+ }
+ return g;
+}
+function setupPlayer(){
+ if(player.mesh)scene.remove(player.mesh);
+ player.mesh=makeCharacter(playerColor,characterId);
+ scene.add(player.mesh);
+}
+function setupCar(){
+ if(car.mesh)scene.remove(car.mesh);
+ car.mesh=makeCar(carColor,carModel);
+ scene.add(car.mesh);
 }
 
+function makeRemote(data){
+ if(!data||!data.id)return;
+ const id=data.id;
+ let item=remotePlayers.get(id);
+ if(!item){
+  const color=allowedColors.includes(data.color)?data.color:"#ff5757";
+  const mesh=makeCharacter(color,data.character);
+  mesh.children[mesh.children.length-1].visible=true;
+  const vehicle=makeCar(data.carColor||"#3288ff",data.carModel||"sports");
+  vehicle.visible=!!data.vehicle;
+  scene.add(mesh);scene.add(vehicle);
+  item={mesh,vehicle,data:{},target:{x:data.x||0,y:data.y||0,z:data.z||0,rotation:data.rotation||0}};
+  remotePlayers.set(id,item);
+ }
+ updateRemoteData(item,data);
 }
-
-function removeRemotePlayer(id){
- const remote=remotePlayers.get(id);
- if(!remote)return;
-
- scene.remove(remote.avatar);
- scene.remove(remote.car);
-
+function updateRemoteData(item,data){
+ item.data={...item.data,...data};
+ if(data.x!==undefined){
+  item.target={x:data.x,y:data.y||0,z:data.z,rotation:data.rotation||0};
+ }
+ if(data.color&&item.data.color!==data.color){
+  const old=item.mesh;
+  const p=old.position.clone();
+  scene.remove(old);
+  item.mesh=makeCharacter(data.color,data.character);
+  item.mesh.position.copy(p);
+  scene.add(item.mesh);
+ }
+ if(data.carColor||data.carModel){
+  const old=item.vehicle;
+  const p=old.position.clone();
+  const r=old.rotation.y;
+  scene.remove(old);
+  item.vehicle=makeCar(data.carColor||"#3288ff",data.carModel||"sports");
+  item.vehicle.position.copy(p);item.vehicle.rotation.y=r;
+  scene.add(item.vehicle);
+ }
+ item.mesh.children[item.mesh.children.length-1].visible=true;
+ if(data.vehicle!==undefined)item.vehicle.visible=!!data.vehicle;
+}
+function removeRemote(id){
+ const item=remotePlayers.get(id);
+ if(!item)return;
+ scene.remove(item.mesh);scene.remove(item.vehicle);
  remotePlayers.delete(id);
 }
-
-function clearRemotePlayers(){
- for(const id of [...remotePlayers.keys()]){
-  removeRemotePlayer(id);
+function syncRemotePlayers(players){
+ if(!Array.isArray(players))return;
+ const seen=new Set();
+ for(const p of players){
+  if(!p||!p.id)continue;
+  if(p.id===multiplayer.id)continue;
+  seen.add(p.id);makeRemote(p);
+ }
+ for(const id of remotePlayers.keys()){
+  if(!seen.has(id))removeRemote(id);
  }
 }
 
-// ========================================
-// MULTIPLAYER PLAYER LIST
-// ========================================
-
-function updateMultiplayerPlayerList(){
- const players=document.getElementById("mpPlayers");
- const list=document.getElementById("mpPlayerList");
-
- if(players){
-  players.textContent=
-   "Players online: "+multiplayerPlayers.length+" / 32";
+function showNotice(msg){
+ noticeEl.textContent=msg;
+ noticeEl.style.display="block";
+ clearTimeout(showNotice.timer);
+ showNotice.timer=setTimeout(()=>noticeEl.style.display="none",2800);
+}
+window.openPanel=function(which){
+ panel.style.display="block";
+ const heading=(s)=>`<h2>${s}</h2>`;
+ const colorButtons=allowedColors.map(c=>`<button style="background:${c};height:38px;border:2px solid #ffffff55" onclick="setPlayerColor('${c}')"></button>`).join("");
+ if(which==="multiplayer"){
+  panelcontent.innerHTML=heading("Multiplayer")+
+   `<p class="paneltext">Create a private lobby or join another player's four-digit PIN lobby. Up to 32 players.</p>
+   <label>Your name</label><input id="mpName" maxlength="20" value="${escapeHTML(playerName)}" placeholder="Your player name">
+   <div class="panelrow"><button onclick="createLobby()">Create lobby</button><button onclick="joinLobby()">Join lobby</button></div>
+   <label>Lobby PIN</label><input id="mpPin" maxlength="4" inputmode="numeric" placeholder="4-digit PIN">
+   <div id="lobbyInfo" class="paneltext">${inLobby?"Connected to lobby "+lobbyPin:"Not connected to a lobby"}</div>
+   <div id="playerlist"></div>
+   <button class="secondary" onclick="leaveLobby()">Leave multiplayer lobby</button>`;
+  updateLobbyList();
  }
+ if(which==="character"){
+  panelcontent.innerHTML=heading("Character")+
+   `<p class="paneltext">Choose your character style and color. Your appearance is shared with lobby players.</p>
+   <label>Character</label><select id="characterSelect">${characterOptions.map(x=>`<option ${x===characterId?"selected":""} value="${x}">${x}</option>`).join("")}</select>
+   <label>Player color</label><div class="panelrow" style="flex-wrap:wrap">${colorButtons}</div>
+   <button onclick="saveCharacter()">Save character</button>`;
+ }
+ if(which==="garage"){
+  panelcontent.innerHTML=heading("Garage")+
+   `<label>Vehicle type</label><select id="carSelect">${carOptions.map(x=>`<option ${x===carModel?"selected":""} value="${x}">${x}</option>`).join("")}</select>
+   <label>Vehicle color</label><div class="panelrow" style="flex-wrap:wrap">${allowedColors.map(c=>`<button style="background:${c};height:38px" onclick="setCarColor('${c}')"></button>`).join("")}</div>
+   <button onclick="saveCar()">Save vehicle</button><p class="paneltext">Press F near your vehicle to enter or exit it.</p>`;
+ }
+ if(which==="maps"){
+  panelcontent.innerHTML=heading("Choose a world")+
+   `<p class="paneltext">The lobby host controls the shared map.</p>`+
+   mapOptions.map(m=>`<button style="width:100%;margin:5px 0" onclick="chooseMap('${m}')">${m.toUpperCase()} ${m===mapId?"✓":""}</button>`).join("");
+ }
+ if(which==="build"){
+  panelcontent.innerHTML=heading("Building")+
+   `<p class="paneltext">Choose a piece, then press the Place button to build near your character. Pieces are shared with lobby players.</p>
+   <label>Piece type</label><select id="buildSelect">${buildingOptions.map(x=>`<option ${x===selectedBuild?"selected":""} value="${x}">${x}</option>`).join("")}</select>
+   <button onclick="placeBuilding()">Place building piece</button>
+   <button class="secondary" onclick="removeNearestBuilding()">Remove nearest piece</button>`;
+ }
+ if(which==="missions"){
+  panelcontent.innerHTML=heading("Missions")+
+   `<p>Welcome to AP City!</p><p class="paneltext">Explore the map, drive around, visit different worlds, and collect the glowing discovery tokens.</p>
+   <p>Discovery tokens collected: <b>${collectedItems.size}</b></p>
+   <button onclick="closePanel()">Continue exploring</button>`;
+ }
+ if(which==="settings"){
+  panelcontent.innerHTML=heading("Settings")+
+   `<label>Mouse sensitivity</label><input id="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${sensitivity}">
+   <label>Graphics quality</label><select id="quality"><option value="high" ${quality==="high"?"selected":""}>High</option><option value="medium" ${quality==="medium"?"selected":""}>Medium</option><option value="low" ${quality==="low"?"selected":""}>Low</option></select>
+   <button onclick="saveSettings()">Save settings</button>`;
+ }
+};
+window.closePanel=function(){panel.style.display="none"};
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 
- if(list){
-  list.innerHTML="";
+window.startGame=function(){
+ const name=document.getElementById("playerName").value.trim();
+ if(name.length<2||name.length>20){showNotice("Enter a name between 2 and 20 characters.");return;}
+ playerName=name.replace(/[<>]/g,"");
+ gameStarted=true;
+ document.getElementById("start").style.display="none";
+ setupPlayer();setupCar();
+ player.mesh.position.set(player.x,0,player.z);
+ showNotice("Welcome to AP City, "+playerName+"!");
+};
+window.setPlayerColor=function(c){
+ if(!allowedColors.includes(c))return;
+ playerColor=c;
+ if(player.mesh){scene.remove(player.mesh);setupPlayer();}
+};
+window.setCarColor=function(c){
+ if(!allowedColors.includes(c))return;
+ carColor=c;
+ if(car.mesh){scene.remove(car.mesh);setupCar();}
+};
+window.saveCharacter=function(){
+ const el=document.getElementById("characterSelect");
+ if(el)characterId=el.value;
+ setPlayerColor(playerColor);
+ if(inLobby)multiplayer.emit("customize-player",{color:playerColor,character:characterId});
+ showNotice("Character updated.");
+};
+window.saveCar=function(){
+ const el=document.getElementById("carSelect");
+ if(el)carModel=el.value;
+ setupCar();
+ if(inLobby)multiplayer.emit("customize-vehicle",{carColor,carModel});
+ showNotice("Vehicle updated.");
+};
+window.chooseMap=function(id){
+ if(!mapOptions.includes(id))return;
+ if(inLobby&&!isHost){showNotice("Only the lobby host can change the world.");return;}
+ if(inLobby)multiplayer.emit("change-map",{mapId:id});
+ buildMap(id);
+ closePanel();
+ showNotice("World changed to "+id+".");
+};
+window.saveSettings=function(){
+ const s=document.getElementById("sens");
+ const q=document.getElementById("quality");
+ if(s)sensitivity=Number(s.value);
+ if(q){
+  quality=q.value;
+  renderer.setPixelRatio(Math.min(devicePixelRatio,quality==="high"?1.7:quality==="medium"?1.25:1));
+  renderer.shadowMap.enabled=quality!=="low";
+  sun.shadow.mapSize.set(quality==="high"?2048:1024,quality==="high"?2048:1024);
+  sun.shadow.map.dispose();
+ }
+ showNotice("Settings saved.");
+ closePanel();
+};
 
-  multiplayerPlayers.forEach(player=>{
-   const item=document.createElement("p");
-   item.textContent="👤 "+player.name+
-    (player.id===myPlayerId?" (You)":"");
-   list.appendChild(item);
-  });
+function readLobbyName(){
+ const field=document.getElementById("mpName");
+ const n=(field?field.value:playerName).trim().replace(/[<>]/g,"");
+ if(n.length<2||n.length>20){showNotice("Enter a name between 2 and 20 characters.");return null;}
+ playerName=n;
+ return n;
+}
+window.createLobby=function(){
+ const n=readLobbyName();if(!n)return;
+ playerName=n;
+ if(!multiplayer.connected)multiplayer.connect();
+ multiplayer.emit("create-lobby",{name:n,color:playerColor,character:characterId,carColor,carModel,mapId});
+ showNotice("Creating lobby...");
+};
+window.joinLobby=function(){
+ const n=readLobbyName();if(!n)return;
+ const pin=(document.getElementById("mpPin")?.value||"").trim();
+ if(!/^\d{4}$/.test(pin)){showNotice("Enter a valid four-digit PIN.");return;}
+ playerName=n;
+ if(!multiplayer.connected)multiplayer.connect();
+ multiplayer.emit("join-lobby",{pin,name:n,color:playerColor,character:characterId,carColor,carModel,mapId});
+ showNotice("Joining lobby...");
+};
+window.leaveLobby=function(){
+ if(inLobby)multiplayer.disconnect();
+ inLobby=false;lobbyPin="";isHost=false;
+ remotePlayers.forEach((_,id)=>removeRemote(id));
+ statusEl.textContent="Offline · Solo mode";
+ showNotice("You left the lobby.");
+ closePanel();
+};
+function updateLobbyList(){
+ const el=document.getElementById("playerlist");
+ if(!el)return;
+ el.innerHTML=`<b>Players in lobby:</b> ${remotePlayers.size+1}/32<br><b>Your PIN:</b> ${lobbyPin||"—"}<br><b>Role:</b> ${isHost?"Host":"Player"}`;
+}
+function handleLobbySuccess(data,host){
+ inLobby=true;
+ lobbyPin=String(data.pin||data.code||"");
+ isHost=!!host;
+ statusEl.textContent="Online · Lobby "+lobbyPin;
+ if(data.player){
+  if(data.player.color&&allowedColors.includes(data.player.color))playerColor=data.player.color;
+  if(data.player.carColor&&allowedColors.includes(data.player.carColor))carColor=data.player.carColor;
+  if(data.player.character)characterId=data.player.character;
+  if(data.player.carModel)carModel=data.player.carModel;
+ }
+ setPlayerColor(playerColor);setupCar();
+ if(data.players)syncRemotePlayers(data.players);
+ if(data.world)applyWorldState(data.world);
+ if(data.buildings)restoreBuildings(data.buildings);
+ if(data.mapId&&mapOptions.includes(data.mapId))buildMap(data.mapId);
+ openPanel("multiplayer");
+ showNotice("Connected! Lobby PIN: "+lobbyPin);
+ updateLobbyList();
+}
+multiplayer.on("connect",()=>{statusEl.textContent="Connected · Setting up lobby..."});
+multiplayer.on("connect_error",()=>{showNotice("Could not connect. Check that the Render server is running.");});
+multiplayer.on("lobby-created",data=>handleLobbySuccess(data,true));
+multiplayer.on("lobby-joined",data=>handleLobbySuccess(data,false));
+multiplayer.on("lobby-error",data=>showNotice(data?.message||data?.error||"Lobby error."));
+multiplayer.on("player-joined",data=>{
+ const p=data.player||data;
+ makeRemote(p);updateLobbyList();
+ showNotice((p.name||"A player")+" joined.");
+});
+multiplayer.on("player-left",data=>{
+ removeRemote(data.id||data.playerId);
+ updateLobbyList();
+});
+multiplayer.on("player-updated",data=>{
+ const p=data.player||data;
+ if(p.id===multiplayer.id)return;
+ makeRemote(p);
+});
+multiplayer.on("player-customized",data=>{
+ const p=data.player||data;
+ if(p.id===multiplayer.id)return;
+ const item=remotePlayers.get(p.id);
+ if(item)updateRemoteData(item,p);
+});
+multiplayer.on("vehicle-customized",data=>{
+ const p=data.player||data;
+ if(p.id===multiplayer.id)return;
+ const item=remotePlayers.get(p.id);
+ if(item)updateRemoteData(item,p);
+});
+multiplayer.on("map-changed",data=>{
+ const id=data.mapId||data;
+ if(mapOptions.includes(id)){buildMap(id);showNotice("The host changed the world.");}
+});
+multiplayer.on("lobby-state",data=>{
+ if(!data)return;
+ if(data.players)syncRemotePlayers(data.players);
+ if(data.mapId&&data.mapId!==mapId)buildMap(data.mapId);
+ if(data.buildings)restoreBuildings(data.buildings);
+ if(data.collectedItems)restoreCollected(data.collectedItems);
+});
+multiplayer.on("building-placed",data=>{
+ const b=data.building||data;
+ addBuildingFromData(b);
+});
+multiplayer.on("building-removed",data=>{
+ const id=data.id||data.buildingId;
+ removeBuildingById(id);
+});
+multiplayer.on("item-collected",data=>{
+ const id=data.id||data.itemId;
+ if(id)collectedItems.add(id);
+ removeCollectible(id);
+});
+
+function applyWorldState(world){
+ if(world.mapId&&mapOptions.includes(world.mapId))buildMap(world.mapId);
+ if(world.buildings)restoreBuildings(world.buildings);
+ if(world.collectedItems)restoreCollected(world.collectedItems);
+}
+function restoreCollected(items){
+ if(items instanceof Array)items.forEach(id=>{collectedItems.add(id);removeCollectible(id)});
+}
+function restoreBuildings(items){
+ if(!Array.isArray(items))return;
+ items.forEach(addBuildingFromData);
+}
+function addBuildingFromData(b){
+ if(!b||!b.id||buildingObjects.has(b.id))return;
+ const type=buildingOptions.includes(b.type)?b.type:"wall";
+ const g=new THREE.Group();
+ const c="#b7c6d6";
+ let obj;
+ if(type==="wall")obj=box(g,0,1.5,0,4,3,.35,c);
+ if(type==="floor")obj=box(g,0,.15,0,4,.3,4,"#a68b65");
+ if(type==="ramp"){
+  obj=box(g,0,.4,0,4,.35,4,"#a68b65");obj.rotation.x=-.35;
+ }
+ if(type==="roof")obj=box(g,0,.15,0,4,.3,4,"#526d87");
+ g.position.set(Number(b.x)||0,Number(b.y)||0,Number(b.z)||0);
+ g.rotation.y=Number(b.rotation)||0;
+ scene.add(g);
+ buildingObjects.set(b.id,g);
+}
+function removeBuildingById(id){
+ const obj=buildingObjects.get(id);
+ if(!obj)return;
+ scene.remove(obj);buildingObjects.delete(id);
+}
+window.placeBuilding=function(){
+ const type=document.getElementById("buildSelect")?.value||selectedBuild;
+ if(!buildingOptions.includes(type))return;
+ selectedBuild=type;
+ const x=Math.round((player.x+Math.sin(player.rotation)*7)/4)*4;
+ const z=Math.round((player.z+Math.cos(player.rotation)*7)/4)*4;
+ const id="build-"+Date.now()+"-"+Math.floor(Math.random()*9999);
+ const data={id,type,x,y:0,z,rotation:0};
+ addBuildingFromData(data);
+ if(inLobby)multiplayer.emit("place-building",data);
+ showNotice(type+" placed.");
+};
+window.removeNearestBuilding=function(){
+ let nearest=null,dist=Infinity;
+ for(const [id,obj] of buildingObjects){
+  const d=obj.position.distanceTo(new THREE.Vector3(player.x,0,player.z));
+  if(d<dist){dist=d;nearest=id;}
+ }
+ if(!nearest||dist>14){showNotice("No nearby building piece.");return;}
+ removeBuildingById(nearest);
+ if(inLobby)multiplayer.emit("remove-building",{id:nearest});
+ showNotice("Building piece removed.");
+};
+
+/* Simple collectible discovery objects */
+const collectibles=[];
+function createCollectibles(){
+ for(let i=0;i<12;i++){
+  const id="discovery-"+String(i+1).padStart(2,"0");
+  if(collectedItems.has(id))continue;
+  const g=new THREE.Group();
+  const gem=new THREE.Mesh(new THREE.OctahedronGeometry(.75),material("#ffd45b",.25,.5));
+  gem.position.y=1.5;gem.castShadow=true;g.add(gem);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.05,.08,8,24),material("#fff0a6",.3,.3));
+  ring.rotation.x=Math.PI/2;ring.position.y=1.5;g.add(ring);
+  g.position.set(((i*43)%180)-90,0,((i*71)%180)-90);
+  scene.add(g);collectibles.push({id,mesh:g});
  }
 }
+function removeCollectible(id){
+ const i=collectibles.findIndex(c=>c.id===id);
+ if(i<0)return;
+ scene.remove(collectibles[i].mesh);
+ collectibles.splice(i,1);
+}
 
-function connectToServer(callback){
- const status=document.getElementById("mpStatus");
-
- if(status)status.textContent="Connecting...";
-
- if(multiplayer.connected){
-  callback();
+/* Controls */
+document.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight")sprinting=true;
+ if(e.code==="KeyF")toggleVehicle();
+ if(e.code==="KeyE")interact();
+ if(e.code==="Escape")document.exitPointerLock?.();
+});
+document.addEventListener("keyup",e=>{
+ keys[e.code]=false;
+ if(e.code==="ShiftLeft"||e.code==="ShiftRight")sprinting=false;
+});
+renderer.domElement.addEventListener("click",()=>{
+ if(gameStarted&&!panel.style.display.includes("block")&&!pointerLocked){
+  renderer.domElement.requestPointerLock?.();
+ }
+});
+document.addEventListener("pointerlockchange",()=>{
+ pointerLocked=document.pointerLockElement===renderer.domElement;
+});
+document.addEventListener("mousemove",e=>{
+ if(!pointerLocked)return;
+ yaw-=e.movementX*sensitivity;
+ pitch-=e.movementY*sensitivity;
+ pitch=Math.max(-.85,Math.min(.35,pitch));
+ lastMouseMove=performance.now();
+});
+function toggleVehicle(){
+ if(!gameStarted)return;
+ const d=Math.hypot(player.x-car.x,player.z-car.z);
+ if(!driving&&d<6){
+  driving=true;player.mesh.visible=false;car.mesh.visible=true;
+  showNotice("You entered the car. Press F to exit.");
+ }else if(driving){
+  driving=false;
+  player.x=car.x+Math.cos(car.rotation)*3;
+  player.z=car.z-Math.sin(car.rotation)*3;
+  player.mesh.visible=true;
+  showNotice("You exited the car.");
+ }
+}
+function interact(){
+ if(!gameStarted)return;
+ let nearest=null,dist=Infinity;
+ for(const c of collectibles){
+  const d=Math.hypot(c.mesh.position.x-player.x,c.mesh.position.z-player.z);
+  if(d<dist){dist=d;nearest=c;}
+ }
+ if(nearest&&dist<4){
+  collectedItems.add(nearest.id);
+  removeCollectible(nearest.id);
+  if(inLobby)multiplayer.emit("collect-item",{id:nearest.id});
+  showNotice("Discovery collected! Total: "+collectedItems.size);
  }else{
-  multiplayer.once("connect",callback);
-  multiplayer.connect();
+  showNotice("Explore the world and look for glowing discoveries.");
  }
 }
-
-// HOST A LOBBY
-function hostMultiplayerLobby(){
- const name=
-  document.getElementById("mpName")?.value.trim()||"Player";
-
- const pinDisplay=document.getElementById("mpHostPin");
- if(pinDisplay)pinDisplay.textContent="";
-
- connectToServer(()=>{
-  multiplayer.emit("create-lobby",{
-   displayName:name
-  });
+function getInput(){
+ const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+ const s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
+ return {f:f+moveForward,s:s+moveSide};
+}
+function updateMovement(dt){
+ if(!gameStarted)return;
+ const input=getInput();
+ const length=Math.hypot(input.f,input.s)||1;
+ const f=input.f/length,s=input.s/length;
+ const speed=driving?(sprinting?38:25):(sprinting?13:7);
+ if(driving){
+  if(f!==0)car.rotation+=s*dt*1.8;
+  const direction=new THREE.Vector3(Math.sin(car.rotation),0,Math.cos(car.rotation));
+  car.x+=direction.x*f*speed*dt;
+  car.z+=direction.z*f*speed*dt;
+  car.mesh.position.set(car.x,0,car.z);
+  car.mesh.rotation.y=car.rotation;
+  player.x=car.x;player.z=car.z;
+  document.getElementById("speed").textContent=Math.round(Math.abs(f)*speed*3.6)+" km/h";
+  document.getElementById("modeText").textContent="Driving · "+carModel;
+ }else{
+  const forwardX=Math.sin(yaw),forwardZ=Math.cos(yaw);
+  const rightX=Math.cos(yaw),rightZ=-Math.sin(yaw);
+  player.x+=(forwardX*f+rightX*s)*speed*dt;
+  player.z+=(forwardZ*f+rightZ*s)*speed*dt;
+  if(f||s){
+   player.rotation=Math.atan2(forwardX*f+rightX*s,forwardZ*f+rightZ*s);
+  }
+  player.mesh.position.set(player.x,0,player.z);
+  player.mesh.rotation.y=player.rotation;
+  document.getElementById("speed").textContent=Math.round(Math.hypot(f,s)*speed*3.6)+" km/h";
+  document.getElementById("modeText").textContent="On foot";
+ }
+}
+function updateCamera(dt){
+ const target=driving?car:player;
+ const desiredYaw=yaw+(driving?car.rotation:0);
+ const distance=driving?11:cameraDistance;
+ const targetHeight=driving?2.0:1.6;
+ const cx=target.x-Math.sin(desiredYaw)*distance;
+ const cz=target.z-Math.cos(desiredYaw)*distance;
+ const cy=targetHeight+Math.sin(-pitch)*distance+2;
+ camera.position.lerp(new THREE.Vector3(cx,cy,cz),Math.min(1,dt*7));
+ camera.lookAt(target.x,targetHeight,target.z);
+}
+function updateRemote(dt){
+ for(const item of remotePlayers.values()){
+  const t=item.target;
+  item.mesh.position.lerp(new THREE.Vector3(t.x,0,t.z),Math.min(1,dt*12));
+  item.mesh.rotation.y=t.rotation||0;
+  item.vehicle.position.lerp(new THREE.Vector3(t.x,0,t.z),Math.min(1,dt*12));
+  item.vehicle.rotation.y=t.rotation||0;
+  const active=item.data.vehicle;
+  item.mesh.visible=!active;
+  item.vehicle.visible=!!active;
+ }
+}
+function sendNetwork(){
+ if(!inLobby||!multiplayer.connected)return;
+ const now=performance.now();
+ if(now-lastNetworkSend<100)return;
+ lastNetworkSend=now;
+ multiplayer.emit("player-update",{
+  x:driving?car.x:player.x,
+  y:0,
+  z:driving?car.z:player.z,
+  rotation:driving?car.rotation:player.rotation,
+  vehicle:driving,
+  name:playerName,
+  color:playerColor,
+  character:characterId,
+  carColor,carModel,mapId
  });
 }
-
-// JOIN A LOBBY
-function joinMultiplayerLobby(){
- const name=
-  document.getElementById("mpName")?.value.trim()||"Player";
-
- const pin=
-  document.getElementById("mpJoinPin")?.value.trim();
-
- if(!/^\d{4}$/.test(pin)){
-  alert("Please enter a valid four-digit PIN.");
-  return;
- }
-
- const pinDisplay=document.getElementById("mpHostPin");
- if(pinDisplay)pinDisplay.textContent="";
-
- connectToServer(()=>{
-  multiplayer.emit("join-lobby",{
-   lobbyId:pin,
-   displayName:name
-  });
- });
-}
-
-// HOST SUCCESS
-multiplayer.on("lobby-created",data=>{
- myPlayerId=data.playerId;
- multiplayerPlayers=data.players||[];
-
- const status=document.getElementById("mpStatus");
- const pinDisplay=document.getElementById("mpHostPin");
-
- if(status)status.textContent="You are hosting!";
- if(pinDisplay)pinDisplay.textContent="PIN: "+data.pin;
-
- clearRemotePlayers();
-
- multiplayerPlayers.forEach(player=>{
-  if(player.id!==myPlayerId)createRemotePlayer(player);
- });
-
- updateMultiplayerPlayerList();
- notify("Lobby created! Share PIN: "+data.pin);
-});
-
-// JOIN SUCCESS
-multiplayer.on("lobby-joined",data=>{
- myPlayerId=data.playerId;
- multiplayerPlayers=data.players||[];
-
- const status=document.getElementById("mpStatus");
- if(status)status.textContent="Connected to lobby!";
-
- clearRemotePlayers();
-
- multiplayerPlayers.forEach(player=>{
-  if(player.id!==myPlayerId)createRemotePlayer(player);
- });
-
- updateMultiplayerPlayerList();
- notify("Joined lobby successfully!");
-});
-
-// SOMEONE JOINS
-multiplayer.on("player-joined",player=>{
- if(!multiplayerPlayers.some(p=>p.id===player.id)){
-  multiplayerPlayers.push(player);
- }
-
- createRemotePlayer(player);
- updateMultiplayerPlayerList();
-});
-
-// SOMEONE MOVES
-multiplayer.on("player-updated",player=>{
- updateRemotePlayer(player);
-
- const existing=multiplayerPlayers.find(p=>p.id===player.id);
-
- if(existing){
-  Object.assign(existing,player);
- }
-});
-
-// SOMEONE LEAVES
-multiplayer.on("player-left",playerId=>{
- multiplayerPlayers=multiplayerPlayers.filter(
-  player=>player.id!==playerId
- );
-
- removeRemotePlayer(playerId);
- updateMultiplayerPlayerList();
-});
-
-// SERVER ERROR
-multiplayer.on("lobby-error",message=>{
- const status=document.getElementById("mpStatus");
- if(status)status.textContent=message;
-
- notify(message);
-});
-
-// DISCONNECT
-function disconnectMultiplayer(){
- multiplayer.disconnect();
-
- multiplayerPlayers=[];
- myPlayerId=null;
- clearRemotePlayers();
-
- const status=document.getElementById("mpStatus");
- const pin=document.getElementById("mpHostPin");
-
- if(status)status.textContent="Disconnected";
- if(pin)pin.textContent="";
-
- updateMultiplayerPlayerList();
- notify("You left the lobby.");
-}
-
-// ========================================
-// EXPOSE BUTTON FUNCTIONS
-// ========================================
-
-Object.assign(window,{
- openPanel,
- closePanel,
- startGame,
- toggleCar,
- notify,
- startMission,
- teleportToCar,
- changeCarColor,
- setSensitivity,
- setQuality,
- hostMultiplayerLobby,
- joinMultiplayerLobby,
- disconnectMultiplayer
-});
-
-// ========================================
-// MAIN GAME LOOP
-// ========================================
-
-function animate(now){
+function animate(){
  requestAnimationFrame(animate);
-
- const dt=Math.min((now-lastTime)/1000||0,.04);
- lastTime=now;
-
- if(started){
-  move(dt);
-  updateCamera(dt);
-  animateRemotePlayers(dt);
-
-  if(player.position.distanceTo(checkpoint)<7&&missionDone>0){
-   missionDone=0;
-   notify("Exploration checkpoint reached!");
-  }
-
-  // Send position approximately 10 times per second.
-  networkTimer+=dt;
-
-  if(multiplayer.connected&&networkTimer>=.1){
-   networkTimer=0;
-
-   const position=inCar?car.position:player.position;
-
-   multiplayer.emit("player-update",{
-    x:position.x,
-    y:position.y,
-    z:position.z,
-    rotation:inCar?car.rotation.y:player.rotation.y,
-    vehicle:inCar
-   });
-  }
-
-  // Keep the map updated while it is open.
-  if(document.getElementById("cityMap")){
-   drawCityMap();
-  }
- }
-
+ const dt=Math.min(clock.getDelta(),.05);
+ updateMovement(dt);
+ updateCamera(dt);
+ updateRemote(dt);
+ sendNetwork();
+ for(const c of collectibles)c.mesh.rotation.y+=dt*1.2;
  renderer.render(scene,camera);
 }
-
-// Initial camera
-camera.position.set(5,8,16);
-camera.lookAt(5,1,5);
-
-animate(0);
-
-// Resize
-addEventListener("resize",()=>{
+window.addEventListener("resize",()=>{
  camera.aspect=innerWidth/innerHeight;
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+function bindMobile(id,fn){
+ const el=document.getElementById(id);
+ if(!el)return;
+ el.addEventListener("touchstart",e=>{e.preventDefault();fn(true)},{passive:false});
+ el.addEventListener("touchend",e=>{e.preventDefault();fn(false)},{passive:false});
+}
+bindMobile("up",v=>moveForward=v?1:0);
+bindMobile("down",v=>moveForward=v?-1:0);
+bindMobile("left",v=>moveSide=v?-1:0);
+bindMobile("right",v=>moveSide=v?1:0);
+document.getElementById("interact").addEventListener("click",interact);
+document.getElementById("jump").addEventListener("click",toggleVehicle);
 
-document.getElementById("status").textContent="CITY ONLINE";
-
+buildMap("city");
+setupPlayer();
+setupCar();
+createCollectibles();
+animate();
 </script>
 </body>
 </html>
