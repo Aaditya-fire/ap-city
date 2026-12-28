@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -37,15 +38,20 @@ button:hover{background:#385574}
 #toast{position:absolute;top:100px;left:50%;transform:translateX(-50%);background:#142234ed;padding:12px 20px;border-radius:10px;opacity:0;transition:opacity .2s}
 #toast.show{opacity:1}
 #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;border-radius:50%;background:white;opacity:.6}
+.mp-section{background:#ffffff0b;border:1px solid #ffffff20;border-radius:12px;padding:12px;margin:12px 0}
+#mpHostPin{letter-spacing:8px;color:#83e6a3;font-size:30px}
+#mpPlayerList p{background:#ffffff0b;padding:8px 12px;border-radius:8px}
 </style>
 </head>
 <body>
+
 <div id="hud">
  <div id="brand">
   <h1>AP CITY</h1>
   <small>OPEN WORLD EXPERIENCE</small>
   <p id="status">CITY READY</p>
  </div>
+
  <div id="buttons">
   <button onclick="openPanel('phone')">📱 Phone</button>
   <button onclick="openPanel('missions')">📋 Missions</button>
@@ -54,8 +60,19 @@ button:hover{background:#385574}
   <button onclick="openPanel('account')">👤 Account</button>
   <button onclick="openPanel('multiplayer')">🌐 Multiplayer</button>
  </div>
- <div id="controls">WASD Move / Drive<br>Mouse Look · Click to lock mouse<br>F Enter / Exit car · Shift Sprint<br>ESC Unlock mouse</div>
- <div id="speedbox"><div id="speed">0</div><small id="vehiclelabel">ON FOOT</small></div>
+
+ <div id="controls">
+  WASD Move / Drive<br>
+  Mouse Look · Click to lock mouse<br>
+  F Enter / Exit car · Shift Sprint<br>
+  ESC Unlock mouse
+ </div>
+
+ <div id="speedbox">
+  <div id="speed">0</div>
+  <small id="vehiclelabel">ON FOOT</small>
+ </div>
+
  <div id="crosshair"></div>
  <div id="toast"></div>
 </div>
@@ -79,6 +96,7 @@ button:hover{background:#385574}
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import { io } from "https://cdn.socket.io/4.8.1/socket.io.esm.min.js";
+
 const multiplayer = io("https://ap-city-multiplayer.onrender.com", {
   autoConnect: false,
   transports: ["websocket"]
@@ -90,6 +108,8 @@ multiplayer.on("connect", () => {
 
 multiplayer.on("connect_error", (error) => {
   console.error("Multiplayer connection error:", error.message);
+  const status = document.getElementById("mpStatus");
+  if (status) status.textContent = "Connection failed. Try again.";
 });
 
 multiplayer.on("disconnect", () => {
@@ -170,11 +190,9 @@ function road(x,z,w,d){
  box(w,.14,d,asphalt,x,.05,z,false);
 }
 
-// Main avenues
 road(0,0,650,24);
 road(0,0,24,650);
 
-// Secondary streets between city blocks
 for(let i=-126;i<=162;i+=36){
  if(i===-18||i===18)continue;
  road(i,0,10,650);
@@ -200,7 +218,6 @@ for(let i=-300;i<=300;i+=10){
  box(4,.025,.18,lanePaint,i,.14,0,false);
 }
 
-// Street edge markings
 for(const side of [-10,10]){
  box(.15,.025,650,lanePaint,side,.14,0,false);
  box(650,.025,.15,lanePaint,0,.14,side,false);
@@ -234,19 +251,15 @@ const windowFrame=mat(0x303c45,.5,.3);
 function makeBuilding(x,z,w,h,d,color){
  const wall=mat(color,.76,.12);
 
- // Main building
  box(w,h,d,wall,x,h/2,z);
  buildings.push({x,z,hw:w/2,hd:d/2});
 
- // Architectural roof
  box(w+.7,.45,d+.7,trim,x,h+.2,z,false);
  box(w*.55,.7,d*.55,roofMaterial,x,h+.75,z,false);
 
- // Rooftop mechanical equipment
  box(w*.22,1.1,d*.2,trim,x-w*.23,h+1.1,z,false);
  box(w*.16,.65,d*.18,trim,x+w*.2,h+1,z+.2,false);
 
- // Windows on the four building faces
  const floorHeight=3.1;
  const floors=Math.max(1,Math.floor((h-3)/floorHeight));
  const columns=Math.max(2,Math.floor(w/3.1));
@@ -260,25 +273,11 @@ function makeBuilding(x,z,w,h,d,color){
     Math.floor(Math.random()*glassMaterials.length)
    ];
 
-   // Front and back
-   box(
-    w/columns*.66,1.65,.08,
-    windowMaterial,px,y,z+d/2+.06,false
-   );
-   box(
-    w/columns*.66,1.65,.08,
-    windowMaterial,px,y,z-d/2-.06,false
-   );
+   box(w/columns*.66,1.65,.08,windowMaterial,px,y,z+d/2+.06,false);
+   box(w/columns*.66,1.65,.08,windowMaterial,px,y,z-d/2-.06,false);
 
-   // Window frames
-   box(
-    w/columns*.72,.09,.12,
-    windowFrame,px,y-.88,z+d/2+.08,false
-   );
-   box(
-    w/columns*.72,.09,.12,
-    windowFrame,px,y-.88,z-d/2-.08,false
-   );
+   box(w/columns*.72,.09,.12,windowFrame,px,y-.88,z+d/2+.08,false);
+   box(w/columns*.72,.09,.12,windowFrame,px,y-.88,z-d/2-.08,false);
   }
 
   const rows=Math.max(2,Math.floor(d/3.2));
@@ -293,11 +292,8 @@ function makeBuilding(x,z,w,h,d,color){
   }
  }
 
- // Ground-floor storefront
- box(w*.72,2.4,.12,glassMaterials[1],x,.3+h*0,z+d/2+.1,false);
+ box(w*.72,2.4,.12,glassMaterials[1],x,.3,z+d/2+.1,false);
  box(w*.76,.18,.18,trim,x,.9,z+d/2+.17,false);
-
- // Entrance
  box(1.5,2.3,.15,windowFrame,x+w*.25,1.15,z+d/2+.2,false);
 }
 
@@ -308,10 +304,8 @@ for(let x=-130;x<=130;x+=36){
 
   const w=17+Math.random()*6;
   const d=17+Math.random()*6;
-
   let h=18+Math.random()*48;
 
-  // Taller buildings in the downtown core
   if(Math.abs(x)<95&&Math.abs(z)<95){
    h+=Math.random()*35;
   }
@@ -320,15 +314,13 @@ for(let x=-130;x<=130;x+=36){
   const offsetZ=(Math.random()-.5)*3;
 
   makeBuilding(
-   x+offsetX,
-   z+offsetZ,
-   w,h,d,
+   x+offsetX,z+offsetZ,w,h,d,
    buildingColors[Math.floor(Math.random()*buildingColors.length)]
   );
  }
 }
 
-// Detailed trees
+// Trees
 function tree(x,z,scale=1){
  const trunk=new THREE.Mesh(
   new THREE.CylinderGeometry(.22*scale,.34*scale,3.5*scale,8),
@@ -357,7 +349,7 @@ function tree(x,z,scale=1){
  scene.add(crown2);
 }
 
-// Park area
+// Park
 box(55,.12,55,mat(0x456d45),95,.08,95,false);
 for(let i=65;i<=125;i+=12){
  tree(i,68,1.1);
@@ -380,7 +372,6 @@ for(let i=-260;i<=260;i+=28){
 // Streetlights
 function streetlight(x,z){
  const metal=mat(0x343b42,.35,.7);
-
  box(.22,7.5,.22,metal,x,3.75,z);
  box(1.8,.16,.18,metal,x+.75,7.45,z);
 
@@ -399,15 +390,22 @@ for(let i=-280;i<=280;i+=42){
  streetlight(i,-13);
 }
 
+// Local player
 const player=new THREE.Group();
 const body=new THREE.Mesh(new THREE.CapsuleGeometry(.48,.95,5,10),mat(0x246cbd));
-body.position.y=1.05;body.castShadow=true;player.add(body);
+body.position.y=1.05;
+body.castShadow=true;
+player.add(body);
+
 const head=new THREE.Mesh(new THREE.SphereGeometry(.29,20,16),mat(0xc99570));
-head.position.y=1.9;head.castShadow=true;player.add(head);
+head.position.y=1.9;
+head.castShadow=true;
+player.add(head);
+
 scene.add(player);
 player.position.set(5,0,5);
 
-
+// Car
 function makeCar(color=0x2474c8){
  const car=new THREE.Group();
 
@@ -417,11 +415,13 @@ function makeCar(color=0x2474c8){
  const glass=mat(0x172c3c,.16,.55);
  const chrome=mat(0xb9c6cc,.25,.85);
  const rubber=mat(0x111315,.95);
+
  const headlightMat=new THREE.MeshStandardMaterial({
   color:0xffffff,
   emissive:0xffe6b0,
   emissiveIntensity:1.4
  });
+
  const tailLightMat=new THREE.MeshStandardMaterial({
   color:0xff1717,
   emissive:0xff0808,
@@ -429,10 +429,7 @@ function makeCar(color=0x2474c8){
  });
 
  function part(w,h,d,material,x,y,z){
-  const mesh=new THREE.Mesh(
-   new THREE.BoxGeometry(w,h,d),
-   material
-  );
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
   mesh.position.set(x,y,z);
   mesh.castShadow=true;
   mesh.receiveShadow=true;
@@ -440,52 +437,33 @@ function makeCar(color=0x2474c8){
   return mesh;
  }
 
- // Main body
  part(2.5,.48,4.8,paint,0,.85,0);
  part(2.38,.35,3.9,paint,0,1.12,-.05);
-
- // Hood
  part(2.35,.3,1.45,paint,0,1.2,1.45);
-
- // Rear body
  part(2.35,.34,1.2,paint,0,1.15,-1.65);
 
- // Bumpers
  part(2.5,.3,.2,darkPaint,0,.65,2.42);
  part(2.5,.3,.2,darkPaint,0,.65,-2.42);
 
- // Roof and cabin
  part(1.85,.18,2.45,paint,0,2.05,-.25);
-
- // Windshield
  part(1.86,.9,.09,glass,0,1.65,.98);
-
- // Rear windshield
  part(1.86,.85,.09,glass,0,1.65,-1.48);
 
- // Side windows
  for(const side of [-1,1]){
   part(.09,.78,1.95,glass,side*.96,1.65,-.25);
-
-  // Side mirrors
   part(.3,.13,.22,darkPaint,side*1.3,1.65,.75);
   part(.1,.18,.12,chrome,side*1.43,1.65,.75);
-
-  // Door trim
   part(.035,.08,1.5,chrome,side*1.22,1.08,-.15);
  }
 
- // Front grille
  part(1.05,.27,.06,black,0,.91,2.46);
  part(.9,.045,.035,chrome,0,.94,2.5);
 
- // Front headlights
  for(const side of [-1,1]){
   part(.52,.24,.08,headlightMat,side*.82,1.12,2.43);
   part(.45,.13,.08,tailLightMat,side*.82,1.08,-2.43);
  }
 
- // Wheels with detailed rims
  const wheels=[];
 
  for(const x of [-1,1]){
@@ -494,32 +472,27 @@ function makeCar(color=0x2474c8){
    wheel.position.set(x*1.27,.53,z);
 
    const tire=new THREE.Mesh(
-    new THREE.CylinderGeometry(.48,.48,.3,24),
-    rubber
+    new THREE.CylinderGeometry(.48,.48,.3,24),rubber
    );
    tire.rotation.z=Math.PI/2;
    tire.castShadow=true;
    wheel.add(tire);
 
    const rim=new THREE.Mesh(
-    new THREE.CylinderGeometry(.27,.27,.32,16),
-    chrome
+    new THREE.CylinderGeometry(.27,.27,.32,16),chrome
    );
    rim.rotation.z=Math.PI/2;
    wheel.add(rim);
 
    const center=new THREE.Mesh(
-    new THREE.CylinderGeometry(.11,.11,.34,16),
-    darkPaint
+    new THREE.CylinderGeometry(.11,.11,.34,16),darkPaint
    );
    center.rotation.z=Math.PI/2;
    wheel.add(center);
 
-   // Rim spokes
    for(let i=0;i<5;i++){
     const spoke=new THREE.Mesh(
-     new THREE.BoxGeometry(.055,.43,.055),
-     chrome
+     new THREE.BoxGeometry(.055,.43,.055),chrome
     );
     spoke.rotation.z=i*Math.PI/5;
     spoke.position.x=x*.17;
@@ -531,14 +504,11 @@ function makeCar(color=0x2474c8){
   }
  }
 
- // Undercarriage
  part(1.8,.18,3.5,black,0,.48,0);
 
- // Rear exhaust details
  for(const side of [-1,1]){
   const exhaust=new THREE.Mesh(
-   new THREE.CylinderGeometry(.09,.09,.18,12),
-   chrome
+   new THREE.CylinderGeometry(.09,.09,.18,12),chrome
   );
   exhaust.rotation.x=Math.PI/2;
   exhaust.position.set(side*.65,.62,-2.5);
@@ -565,17 +535,23 @@ let lastTime=0;
 
 addEventListener("keydown",e=>{
  keys[e.key.toLowerCase()]=true;
+
  if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(e.key.toLowerCase()))e.preventDefault();
  if(e.key.toLowerCase()==="f"&&started)toggleCar();
  if(e.key==="Escape")document.exitPointerLock();
 });
+
 addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 addEventListener("blur",()=>{for(const k in keys)keys[k]=false;});
 
 renderer.domElement.addEventListener("click",()=>{
  if(started&&!document.getElementById("panel").classList.contains("open"))renderer.domElement.requestPointerLock();
 });
-document.addEventListener("pointerlockchange",()=>{locked=document.pointerLockElement===renderer.domElement;});
+
+document.addEventListener("pointerlockchange",()=>{
+ locked=document.pointerLockElement===renderer.domElement;
+});
+
 document.addEventListener("mousemove",e=>{
  if(!locked)return;
  yaw-=e.movementX*sensitivity;
@@ -589,53 +565,80 @@ function blocked(x,z,r=.8){
  }
  return false;
 }
+
 function toggleCar(){
  const distance=player.position.distanceTo(car.position);
+
  if(!inCar&&distance<8){
-  inCar=true;player.visible=false;notify("You entered your car. Use WASD to drive.");
+  inCar=true;
+  player.visible=false;
+  notify("You entered your car. Use WASD to drive.");
  }else if(inCar){
-  inCar=false;player.visible=true;
+  inCar=false;
+  player.visible=true;
   player.position.copy(car.position).add(new THREE.Vector3(3,0,0));
   notify("You exited your car.");
  }
 }
+
 function move(dt){
  const forward=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0);
  const side=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0);
+
  if(inCar){
   const acceleration=forward*22;
   speed+=acceleration*dt;
   speed*=Math.pow(.985,dt*60);
   speed=Math.max(-13,Math.min(36,speed));
+
   const turn=side*dt*(1.3+Math.min(Math.abs(speed)/20,1));
   if(Math.abs(speed)>.5)car.rotation.y-=turn*Math.sign(speed);
+
   const dx=Math.sin(car.rotation.y)*speed*dt;
   const dz=Math.cos(car.rotation.y)*speed*dt;
-  const nx=car.position.x+dx,nz=car.position.z+dz;
-  if(!blocked(nx,nz,2)){car.position.x=nx;car.position.z=nz;}
-  else speed=0;
+  const nx=car.position.x+dx;
+  const nz=car.position.z+dz;
+
+  if(!blocked(nx,nz,2)){
+   car.position.x=nx;
+   car.position.z=nz;
+  }else{
+   speed=0;
+  }
+
   player.position.copy(car.position);
+
   if(car.userData.wheels){
- car.userData.wheels.forEach(wheel=>{
-  wheel.rotation.x-=speed*dt/0.48;
- });
-}
+   car.userData.wheels.forEach(wheel=>{
+    wheel.rotation.x-=speed*dt/0.48;
+   });
+  }
+
   document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);
   document.getElementById("vehiclelabel").textContent="KM/H";
  }else{
   const length=Math.hypot(forward,side);
+
   if(length){
-   const f=forward/length,s=side/length;
-   const fx=-Math.sin(yaw),fz=-Math.cos(yaw);
-   const rx=Math.cos(yaw),rz=-Math.sin(yaw);
+   const f=forward/length;
+   const s=side/length;
+   const fx=-Math.sin(yaw);
+   const fz=-Math.cos(yaw);
+   const rx=Math.cos(yaw);
+   const rz=-Math.sin(yaw);
    const velocity=(keys.shift?13:7)*dt;
+
    const dx=(fx*f+rx*s)*velocity;
    const dz=(fz*f+rz*s)*velocity;
-   const nx=player.position.x+dx,nz=player.position.z+dz;
+   const nx=player.position.x+dx;
+   const nz=player.position.z+dz;
+
    if(!blocked(nx,player.position.z))player.position.x=nx;
    if(!blocked(player.position.x,nz))player.position.z=nz;
+
    player.rotation.y=yaw;
   }
+
   document.getElementById("speed").textContent=keys.shift?"RUN":"WALK";
   document.getElementById("vehiclelabel").textContent="ON FOOT";
  }
@@ -645,71 +648,105 @@ function updateCamera(dt){
  const target=inCar?car.position:player.position;
  const distance=inCar?11:8;
  const height=inCar?4.5:4;
+
  const desired=new THREE.Vector3(
   target.x+Math.sin(yaw)*distance*Math.cos(pitch),
   target.y+height-Math.sin(pitch)*distance,
   target.z+Math.cos(yaw)*distance*Math.cos(pitch)
  );
+
  camera.position.lerp(desired,1-Math.exp(-5*dt));
  camera.lookAt(target.x,target.y+(inCar?1.2:1.4),target.z);
 }
 
 function notify(message){
  const el=document.getElementById("toast");
- el.textContent=message;el.classList.add("show");
+ el.textContent=message;
+ el.classList.add("show");
  clearTimeout(notify.timer);
  notify.timer=setTimeout(()=>el.classList.remove("show"),2600);
 }
 
 function openPanel(name){
  document.exitPointerLock();
+
  const panel=document.getElementById("panel");
  const content=document.getElementById("panelcontent");
+
  const views={
  phone:`<h2>📱 AP Phone</h2><p>Your city companion.</p><button onclick="openPanel('missions')">Missions</button><button onclick="openPanel('garage')">Garage</button><button onclick="openPanel('map')">City map</button>`,
+
  missions:`<h2>📋 Activities</h2><p><b>Explore the city</b><br>Travel to the blue checkpoint marked in the city.</p><p>Completed activities: ${missionDone}</p><button onclick="startMission()">Start exploration</button>`,
+
  garage:`<h2>🚘 Garage</h2><p>Your current vehicle is parked near the starting area.</p><button onclick="teleportToCar()">Find my car</button><button onclick="changeCarColor()">Change car color</button><p>Press F near the car to enter or exit.</p>`,
+
  settings:`<h2>⚙ Settings</h2><p>Mouse sensitivity</p><input id="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${sensitivity}" oninput="setSensitivity(this.value)"><p>Graphics quality</p><button onclick="setQuality('High')">High</button><button onclick="setQuality('Medium')">Medium</button><button onclick="setQuality('Low')">Low</button><p id="qualitytext">Current quality: ${quality}</p>`,
+
  account:`<h2>👤 Account</h2><p>Guest mode is available. Your progress in this demo is stored in this browser session only.</p><button onclick="notify('Guest mode active')">Continue as guest</button><p>Online accounts will be connected in the backend integration stage.</p>`,
+
  multiplayer:`
 <h2>🌐 AP City Multiplayer</h2>
-<p>Connect to the online city.</p>
-<p id="mpStatus">Not connected</p>
+<p>Play together in the same online city.</p>
 
 <input id="mpName" placeholder="Your player name" maxlength="20">
-<input id="mpLobby" placeholder="Lobby ID or invite code">
 
-<button onclick="connectMultiplayer()">Connect to Lobby</button>
-<button onclick="disconnectMultiplayer()">Disconnect</button>
+<div class="mp-section">
+  <h3>👑 Host a Lobby</h3>
+  <p>Create a lobby and invite your friends.</p>
+  <button onclick="hostMultiplayerLobby()">Host Lobby</button>
+  <h2 id="mpHostPin"></h2>
+</div>
 
-<p id="mpPlayers">Players online: 0</p>
+<div class="mp-section">
+  <h3>🚗 Join a Lobby</h3>
+  <p>Enter your friend's four-digit PIN.</p>
+  <input id="mpJoinPin" placeholder="Enter 4-digit PIN"
+    maxlength="4" inputmode="numeric">
+  <button onclick="joinMultiplayerLobby()">Join Lobby</button>
+</div>
+
+<hr>
+
+<h3>👥 Lobby Players</h3>
+<p id="mpStatus">Not connected</p>
+<p id="mpPlayers">Players online: 0 / 32</p>
 <div id="mpPlayerList"></div>
+
+<button onclick="disconnectMultiplayer()">Leave Lobby</button>
 `,
+
  map:`<h2>🗺 City map</h2><p>Central Avenue: starting area</p><p>Blue checkpoint: exploration activity</p><button onclick="closePanel();notify('Follow the main road to explore')">Back to city</button>`
  };
+
  content.innerHTML=(views[name]||views.phone);
  panel.classList.add("open");
+
+ if(name==="multiplayer"){
+  updateMultiplayerPlayerList();
+ }
 }
-function closePanel(){document.getElementById("panel").classList.remove("open");}
+
+function closePanel(){
+ document.getElementById("panel").classList.remove("open");
+}
+
 function startMission(){
  missionDone++;
  checkpoint.set(70+Math.random()*45,0,-70-Math.random()*45);
  notify("Activity started. Explore the city!");
  closePanel();
 }
+
 function teleportToCar(){
  player.position.copy(car.position).add(new THREE.Vector3(5,0,0));
- closePanel();notify("Your car is nearby.");
+ closePanel();
+ notify("Your car is nearby.");
 }
+
 function changeCarColor(){
  const colors=[
-  0x2474c8,
-  0xc43b3b,
-  0xeeeeee,
-  0x202020,
-  0x35a56b,
-  0xd9a52d,
-  0x8c55bb
+  0x2474c8,0xc43b3b,0xeeeeee,0x202020,
+  0x35a56b,0xd9a52d,0x8c55bb
  ];
 
  const color=colors[Math.floor(Math.random()*colors.length)];
@@ -720,130 +757,209 @@ function changeCarColor(){
 
  notify("Vehicle paint updated!");
 }
-function setSensitivity(v){sensitivity=Number(v);}
+
+function setSensitivity(v){
+ sensitivity=Number(v);
+}
+
 function setQuality(v){
  quality=v;
  renderer.shadowMap.enabled=v!=="Low";
  renderer.setPixelRatio(Math.min(devicePixelRatio,v==="High"?1.7:v==="Medium"?1.2:1));
  notify("Graphics set to "+v);
 }
+
 function startGame(){
  started=true;
  document.getElementById("start").style.display="none";
  notify("Welcome to AP City. Click the city to lock your mouse.");
 }
 
-function connectMultiplayer() {
-  const nameInput = document.getElementById("mpName");
-  const lobbyInput = document.getElementById("mpLobby");
+// ========================================
+// AP CITY MULTIPLAYER
+// ========================================
 
-  const displayName = nameInput?.value.trim() || "Player";
-  const lobbyId = lobbyInput?.value.trim();
+let multiplayerPlayers=[];
 
-  if (!lobbyId) {
-    alert("Enter a lobby ID first!");
-    return;
-  }
+function updateMultiplayerPlayerList(){
+ const players=document.getElementById("mpPlayers");
+ const list=document.getElementById("mpPlayerList");
 
-  const status = document.getElementById("mpStatus");
+ if(players){
+  players.textContent=
+   "Players online: "+multiplayerPlayers.length+" / 32";
+ }
 
-  if (status) status.textContent = "Connecting...";
+ if(list){
+  list.innerHTML="";
 
-  const joinLobby = () => {
-    multiplayer.emit("join-lobby", {
-      lobbyId,
-      displayName
-    });
-  };
-
-  if (multiplayer.connected) {
-    joinLobby();
-  } else {
-    multiplayer.once("connect", joinLobby);
-    multiplayer.connect();
-  }
+  multiplayerPlayers.forEach((player)=>{
+   const item=document.createElement("p");
+   item.textContent="👤 "+player.name;
+   list.appendChild(item);
+  });
+ }
 }
 
-function disconnectMultiplayer() {
-  multiplayer.disconnect();
+function connectToServer(callback){
+ const status=document.getElementById("mpStatus");
 
-  const status = document.getElementById("mpStatus");
-  const players = document.getElementById("mpPlayers");
-  const list = document.getElementById("mpPlayerList");
+ if(status)status.textContent="Connecting...";
 
-  if (status) status.textContent = "Disconnected";
-  if (players) players.textContent = "Players online: 0";
-  if (list) list.innerHTML = "";
+ if(multiplayer.connected){
+  callback();
+ }else{
+  multiplayer.once("connect",callback);
+  multiplayer.connect();
+ }
 }
 
+// HOST A LOBBY
+function hostMultiplayerLobby(){
+ const name=
+  document.getElementById("mpName")?.value.trim()||"Player";
 
-let multiplayerPlayers = [];
+ const pinDisplay=document.getElementById("mpHostPin");
 
-function updateMultiplayerPlayerList() {
-  const players = document.getElementById("mpPlayers");
-  const list = document.getElementById("mpPlayerList");
+ if(pinDisplay)pinDisplay.textContent="";
 
-  if (players) {
-    players.textContent = "Players online: " + multiplayerPlayers.length;
-  }
-
-  if (list) {
-    list.innerHTML = "";
-
-    multiplayerPlayers.forEach((player) => {
-      const item = document.createElement("p");
-      item.textContent = player.name;
-      list.appendChild(item);
-    });
-  }
+ connectToServer(()=>{
+  multiplayer.emit("create-lobby",{
+   displayName:name
+  });
+ });
 }
 
-multiplayer.on("lobby-joined", (data) => {
-  multiplayerPlayers = data.players || [];
+// JOIN A LOBBY
+function joinMultiplayerLobby(){
+ const name=
+  document.getElementById("mpName")?.value.trim()||"Player";
 
-  const status = document.getElementById("mpStatus");
-  if (status) status.textContent = "Connected to lobby!";
+ const pin=
+  document.getElementById("mpJoinPin")?.value.trim();
 
-  updateMultiplayerPlayerList();
+ if(!/^\d{4}$/.test(pin)){
+  alert("Please enter a valid four-digit PIN.");
+  return;
+ }
+
+ const pinDisplay=document.getElementById("mpHostPin");
+ if(pinDisplay)pinDisplay.textContent="";
+
+ connectToServer(()=>{
+  multiplayer.emit("join-lobby",{
+   lobbyId:pin,
+   displayName:name
+  });
+ });
+}
+
+// HOST SUCCESS
+multiplayer.on("lobby-created",(data)=>{
+ multiplayerPlayers=data.players||[];
+
+ const status=document.getElementById("mpStatus");
+ const pinDisplay=document.getElementById("mpHostPin");
+
+ if(status)status.textContent="You are hosting!";
+ if(pinDisplay)pinDisplay.textContent="PIN: "+data.pin;
+
+ updateMultiplayerPlayerList();
+ notify("Lobby created! Share PIN: "+data.pin);
 });
 
-multiplayer.on("player-joined", (player) => {
-  if (!multiplayerPlayers.some(p => p.id === player.id)) {
-    multiplayerPlayers.push(player);
-  }
+// JOIN SUCCESS
+multiplayer.on("lobby-joined",(data)=>{
+ multiplayerPlayers=data.players||[];
 
-  updateMultiplayerPlayerList();
+ const status=document.getElementById("mpStatus");
+
+ if(status)status.textContent="Connected to lobby!";
+
+ updateMultiplayerPlayerList();
+ notify("Joined lobby successfully!");
 });
 
-multiplayer.on("player-left", (playerId) => {
-  multiplayerPlayers = multiplayerPlayers.filter(
-    player => player.id !== playerId
-  );
+// SOMEONE JOINS
+multiplayer.on("player-joined",(player)=>{
+ if(!multiplayerPlayers.some(p=>p.id===player.id)){
+  multiplayerPlayers.push(player);
+ }
 
-  updateMultiplayerPlayerList();
+ updateMultiplayerPlayerList();
 });
 
-multiplayer.on("lobby-error", (message) => {
-  const status = document.getElementById("mpStatus");
-  if (status) status.textContent = message;
+// SOMEONE LEAVES
+multiplayer.on("player-left",(playerId)=>{
+ multiplayerPlayers=multiplayerPlayers.filter(
+  player=>player.id!==playerId
+ );
+
+ updateMultiplayerPlayerList();
 });
 
-Object.assign(window,{connectMultiplayer,disconnectMultiplayer,openPanel,closePanel,startGame,toggleCar,notify,startMission,teleportToCar,changeCarColor,setSensitivity,setQuality});
+// SERVER ERROR
+multiplayer.on("lobby-error",(message)=>{
+ const status=document.getElementById("mpStatus");
 
+ if(status)status.textContent=message;
+
+ notify(message);
+});
+
+// DISCONNECT
+function disconnectMultiplayer(){
+ multiplayer.disconnect();
+
+ multiplayerPlayers=[];
+
+ const status=document.getElementById("mpStatus");
+ const pin=document.getElementById("mpHostPin");
+
+ if(status)status.textContent="Disconnected";
+ if(pin)pin.textContent="";
+
+ updateMultiplayerPlayerList();
+ notify("You left the lobby.");
+}
+
+// Make functions available to HTML buttons
+Object.assign(window,{
+ openPanel,
+ closePanel,
+ startGame,
+ toggleCar,
+ notify,
+ startMission,
+ teleportToCar,
+ changeCarColor,
+ setSensitivity,
+ setQuality,
+ hostMultiplayerLobby,
+ joinMultiplayerLobby,
+ disconnectMultiplayer
+});
+
+// Game loop
 function animate(now){
  requestAnimationFrame(animate);
+
  const dt=Math.min((now-lastTime)/1000||0,.04);
  lastTime=now;
+
  if(started){
   move(dt);
   updateCamera(dt);
+
   if(player.position.distanceTo(checkpoint)<7&&missionDone>0){
    missionDone=0;
    notify("Exploration checkpoint reached!");
   }
  }
+
  renderer.render(scene,camera);
 }
+
 camera.position.set(5,8,16);
 camera.lookAt(5,1,5);
 animate(0);
@@ -853,6 +969,7 @@ addEventListener("resize",()=>{
  camera.updateProjectionMatrix();
  renderer.setSize(innerWidth,innerHeight);
 });
+
 document.getElementById("status").textContent="CITY ONLINE";
 </script>
 </body>
