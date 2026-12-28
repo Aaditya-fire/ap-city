@@ -732,7 +732,77 @@ function startGame(){
  document.getElementById("start").style.display="none";
  notify("Welcome to AP City. Click the city to lock your mouse.");
 }
-Object.assign(window,{openPanel,closePanel,startGame,toggleCar,notify,startMission,teleportToCar,changeCarColor,setSensitivity,setQuality});
+
+function connectMultiplayer() {
+  const nameInput = document.getElementById("mpName");
+  const lobbyInput = document.getElementById("mpLobby");
+
+  const displayName = nameInput?.value.trim() || "Player";
+  const lobbyId = lobbyInput?.value.trim();
+
+  if (!lobbyId) {
+    alert("Enter a lobby ID first!");
+    return;
+  }
+
+  const status = document.getElementById("mpStatus");
+
+  if (status) status.textContent = "Connecting...";
+
+  const joinLobby = () => {
+    multiplayer.emit("join-lobby", {
+      lobbyId,
+      displayName
+    });
+  };
+
+  if (multiplayer.connected) {
+    joinLobby();
+  } else {
+    multiplayer.once("connect", joinLobby);
+    multiplayer.connect();
+  }
+}
+
+function disconnectMultiplayer() {
+  multiplayer.disconnect();
+
+  const status = document.getElementById("mpStatus");
+  const players = document.getElementById("mpPlayers");
+  const list = document.getElementById("mpPlayerList");
+
+  if (status) status.textContent = "Disconnected";
+  if (players) players.textContent = "Players online: 0";
+  if (list) list.innerHTML = "";
+}
+
+multiplayer.on("lobby-joined", (data) => {
+  const status = document.getElementById("mpStatus");
+  const players = document.getElementById("mpPlayers");
+  const list = document.getElementById("mpPlayerList");
+
+  if (status) status.textContent = "Connected to lobby!";
+  if (players) {
+    players.textContent = "Players online: " + data.players.length;
+  }
+
+  if (list) {
+    list.textContent = "";
+
+    data.players.forEach((player) => {
+      const item = document.createElement("p");
+      item.textContent = player.name;
+      list.appendChild(item);
+    });
+  }
+});
+
+multiplayer.on("lobby-error", (message) => {
+  const status = document.getElementById("mpStatus");
+  if (status) status.textContent = message;
+});
+
+Object.assign(window,{connectMultiplayer,disconnectMultiplayer,openPanel,closePanel,startGame,toggleCar,notify,startMission,teleportToCar,changeCarColor,setSensitivity,setQuality});
 
 function animate(now){
  requestAnimationFrame(animate);
