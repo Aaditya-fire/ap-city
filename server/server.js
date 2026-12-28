@@ -26,23 +26,94 @@ app.get("/", (req, res) => {
   res.json({
     game: "AP City Multiplayer",
     status: "online",
-    maxPlayers: MAX_PLAYERS
+    maxPlayers: MAX_PLAYERS,
+    activeLobbies: lobbies.size
   });
 });
 
+function removeFromCurrentLobby(socket) {
+  const lobbyId = socket.data.currentLobby;
+  if (!lobbyId) return;
+
+  const lobby = lobbies.get(lobbyId);
+
+  if (lobby) {
+    lobby.delete(socket.id);
+
+    socket.to(lobbyId).emit("player-left", socket.id);
+
+    if (lobby.size === 0) {
+      lobbies.delete(lobbyId);
+    }
+  }
+
+  socket.leave(lobbyId);
+  socket.data.currentLobby = null;
+}
+
 io.on("connection", (socket) => {
-  let currentLobby = null;
 
-  socket.on("join-lobby", ({ lobbyId, displayName }) => {
-    if (!lobbyId || typeof lobbyId !== "string") return;
+  // HOST: Create a new lobby.
+  socket.on("create-lobby", ({ displayName } = {}) => {
+    removeFromCurrentLobby(socket);
 
-    const name = String(displayName || "Player").slice(0, 20);
+    let pin = null;
 
-    let lobby = lobbies.get(lobbyId);
+    for (let attempt = 0; attempt < 100; attempt++) {
+      const candidate = String(
+        Math.floor(1000 + Math.random() * 9000)
+      );
+
+      if (!lobbies.has(candidate)) {
+        pin = candidate;
+        break;
+      }
+    }
+
+    if (!pin) {
+      socket.emit("lobby-error", "Could not create a lobby. Try again.");
+      return;
+    }
+
+    const player = {
+      id: socket.id,
+      name: String(displayName || "Player").slice(0, 20),
+      x: 0,
+      y: 0,
+      z: 0,
+      rotation: 0,
+      vehicle: false
+    };
+
+    const lobby = new Map();
+    lobby.set(socket.id, player);
+
+    lobbies.set(pin, lobby);
+    socket.data.currentLobby = pin;
+    socket.join(pin);
+
+    socket.emit("lobby-created", {
+      lobbyId: pin,
+      pin,
+      playerId: socket.id,
+      players: [...lobby.values()]
+    });
+  });
+
+  // JOIN: Join an existing lobby using its PIN.
+  socket.on("join-lobby", ({ lobbyId, displayName } = {}) => {
+    const pin = String(lobbyId || "").trim();
+
+    if (!/^\d{4}$/.test(pin)) {
+      socket.emit("lobby-error", "Enter a valid four-digit PIN.");
+      return;
+    }
+
+    const lobby = lobbies.get(pin);
 
     if (!lobby) {
-      lobby = new Map();
-      lobbies.set(lobbyId, lobby);
+      socket.emit("lobby-error", "Lobby not found. Check the PIN.");
+      return;
     }
 
     if (lobby.size >= MAX_PLAYERS) {
@@ -50,16 +121,11 @@ io.on("connection", (socket) => {
       return;
     }
 
-    if (currentLobby && lobbies.has(currentLobby)) {
-      lobbies.get(currentLobby).delete(socket.id);
-      socket.leave(currentLobby);
-    }
-
-    currentLobby = lobbyId;
+    removeFromCurrentLobby(socket);
 
     const player = {
       id: socket.id,
-      name,
+      name: String(displayName || "Player").slice(0, 20),
       x: 0,
       y: 0,
       z: 0,
@@ -68,22 +134,25 @@ io.on("connection", (socket) => {
     };
 
     lobby.set(socket.id, player);
-    socket.join(lobbyId);
+    socket.data.currentLobby = pin;
+    socket.join(pin);
 
     socket.emit("lobby-joined", {
-      lobbyId,
+      lobbyId: pin,
       playerId: socket.id,
       players: [...lobby.values()]
     });
 
-    socket.to(lobbyId).emit("player-joined", player);
+    socket.to(pin).emit("player-joined", player);
   });
 
+  // PLAYER MOVEMENT.
   socket.on("player-update", (data) => {
-    if (!currentLobby || !lobbies.has(currentLobby)) return;
+    const lobbyId = socket.data.currentLobby;
+    if (!lobbyId) return;
 
-    const lobby = lobbies.get(currentLobby);
-    const player = lobby.get(socket.id);
+    const lobby = lobbies.get(lobbyId);
+    const player = lobby?.get(socket.id);
 
     if (!player || !data) return;
 
@@ -93,21 +162,14 @@ io.on("connection", (socket) => {
     player.rotation = Number(data.rotation) || 0;
     player.vehicle = Boolean(data.vehicle);
 
-    socket.to(currentLobby).emit("player-updated", player);
+    socket.to(lobbyId).emit("player-updated", player);
   });
 
+  // DISCONNECT.
   socket.on("disconnect", () => {
-    if (!currentLobby || !lobbies.has(currentLobby)) return;
-
-    const lobby = lobbies.get(currentLobby);
-    lobby.delete(socket.id);
-
-    socket.to(currentLobby).emit("player-left", socket.id);
-
-    if (lobby.size === 0) {
-      lobbies.delete(currentLobby);
-    }
+    removeFromCurrentLobby(socket);
   });
+
 });
 
 httpServer.listen(PORT, "0.0.0.0", () => {
