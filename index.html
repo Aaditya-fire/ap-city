@@ -79,7 +79,22 @@ button:hover{background:#385574}
 <script type="module">
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
 import { io } from "https://cdn.socket.io/4.8.1/socket.io.esm.min.js";
+const multiplayer = io("https://ap-city-multiplayer.onrender.com", {
+  autoConnect: false,
+  transports: ["websocket"]
+});
 
+multiplayer.on("connect", () => {
+  console.log("Connected to AP City multiplayer!");
+});
+
+multiplayer.on("connect_error", (error) => {
+  console.error("Multiplayer connection error:", error.message);
+});
+
+multiplayer.on("disconnect", () => {
+  console.log("Disconnected from multiplayer.");
+});
 
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x9bbbd0);
