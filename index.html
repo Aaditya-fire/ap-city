@@ -671,13 +671,12 @@ function openPanel(name){
  garage:`<h2>🚘 Garage</h2><p>Your current vehicle is parked near the starting area.</p><button onclick="teleportToCar()">Find my car</button><button onclick="changeCarColor()">Change car color</button><p>Press F near the car to enter or exit.</p>`,
  settings:`<h2>⚙ Settings</h2><p>Mouse sensitivity</p><input id="sens" type="range" min="0.0005" max="0.006" step="0.0001" value="${sensitivity}" oninput="setSensitivity(this.value)"><p>Graphics quality</p><button onclick="setQuality('High')">High</button><button onclick="setQuality('Medium')">Medium</button><button onclick="setQuality('Low')">Low</button><p id="qualitytext">Current quality: ${quality}</p>`,
  account:`<h2>👤 Account</h2><p>Guest mode is available. Your progress in this demo is stored in this browser session only.</p><button onclick="notify('Guest mode active')">Continue as guest</button><p>Online accounts will be connected in the backend integration stage.</p>`,
- multiplayer:`<h2>multiplayer:`
+ multiplayer:`
 <h2>🌐 AP City Multiplayer</h2>
 <p>Connect to the online city.</p>
 <p id="mpStatus">Not connected</p>
 
 <input id="mpName" placeholder="Your player name" maxlength="20">
-
 <input id="mpLobby" placeholder="Lobby ID or invite code">
 
 <button onclick="connectMultiplayer()">Connect to Lobby</button>
