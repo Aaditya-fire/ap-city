@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -392,27 +391,150 @@ head.position.y=1.9;head.castShadow=true;player.add(head);
 scene.add(player);
 player.position.set(5,0,5);
 
+
 function makeCar(color=0x2474c8){
  const car=new THREE.Group();
- const paint=mat(color,.3,.55);
- const black=mat(0x171d24,.35);
- const glass=mat(0x253d50,.2,.3);
- const chassis=box(2.5,.65,4.7,paint,0,.8,0);
- chassis.position.set(0,.8,0);car.add(chassis);
- const cabin=box(2,1.05,2.4,glass,0,1.55,-.15);
- cabin.position.set(0,1.55,-.15);car.add(cabin);
+
+ const paint=mat(color,.27,.65);
+ const darkPaint=mat(0x18232d,.3,.5);
+ const black=mat(0x10151b,.4,.1);
+ const glass=mat(0x172c3c,.16,.55);
+ const chrome=mat(0xb9c6cc,.25,.85);
+ const rubber=mat(0x111315,.95);
+ const headlightMat=new THREE.MeshStandardMaterial({
+  color:0xffffff,
+  emissive:0xffe6b0,
+  emissiveIntensity:1.4
+ });
+ const tailLightMat=new THREE.MeshStandardMaterial({
+  color:0xff1717,
+  emissive:0xff0808,
+  emissiveIntensity:1.1
+ });
+
+ function part(w,h,d,material,x,y,z){
+  const mesh=new THREE.Mesh(
+   new THREE.BoxGeometry(w,h,d),
+   material
+  );
+  mesh.position.set(x,y,z);
+  mesh.castShadow=true;
+  mesh.receiveShadow=true;
+  car.add(mesh);
+  return mesh;
+ }
+
+ // Main body
+ part(2.5,.48,4.8,paint,0,.85,0);
+ part(2.38,.35,3.9,paint,0,1.12,-.05);
+
+ // Hood
+ part(2.35,.3,1.45,paint,0,1.2,1.45);
+
+ // Rear body
+ part(2.35,.34,1.2,paint,0,1.15,-1.65);
+
+ // Bumpers
+ part(2.5,.3,.2,darkPaint,0,.65,2.42);
+ part(2.5,.3,.2,darkPaint,0,.65,-2.42);
+
+ // Roof and cabin
+ part(1.85,.18,2.45,paint,0,2.05,-.25);
+
+ // Windshield
+ part(1.86,.9,.09,glass,0,1.65,.98);
+
+ // Rear windshield
+ part(1.86,.85,.09,glass,0,1.65,-1.48);
+
+ // Side windows
+ for(const side of [-1,1]){
+  part(.09,.78,1.95,glass,side*.96,1.65,-.25);
+
+  // Side mirrors
+  part(.3,.13,.22,darkPaint,side*1.3,1.65,.75);
+  part(.1,.18,.12,chrome,side*1.43,1.65,.75);
+
+  // Door trim
+  part(.035,.08,1.5,chrome,side*1.22,1.08,-.15);
+ }
+
+ // Front grille
+ part(1.05,.27,.06,black,0,.91,2.46);
+ part(.9,.045,.035,chrome,0,.94,2.5);
+
+ // Front headlights
+ for(const side of [-1,1]){
+  part(.52,.24,.08,headlightMat,side*.82,1.12,2.43);
+  part(.45,.13,.08,tailLightMat,side*.82,1.08,-2.43);
+ }
+
+ // Wheels with detailed rims
+ const wheels=[];
+
  for(const x of [-1,1]){
-  for(const z of [-1.5,1.5]){
-   const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.28,20),black);
-   wheel.rotation.z=Math.PI/2;wheel.position.set(x*1.28,.48,z);
-   wheel.castShadow=true;car.add(wheel);
+  for(const z of [-1.55,1.55]){
+   const wheel=new THREE.Group();
+   wheel.position.set(x*1.27,.53,z);
+
+   const tire=new THREE.Mesh(
+    new THREE.CylinderGeometry(.48,.48,.3,24),
+    rubber
+   );
+   tire.rotation.z=Math.PI/2;
+   tire.castShadow=true;
+   wheel.add(tire);
+
+   const rim=new THREE.Mesh(
+    new THREE.CylinderGeometry(.27,.27,.32,16),
+    chrome
+   );
+   rim.rotation.z=Math.PI/2;
+   wheel.add(rim);
+
+   const center=new THREE.Mesh(
+    new THREE.CylinderGeometry(.11,.11,.34,16),
+    darkPaint
+   );
+   center.rotation.z=Math.PI/2;
+   wheel.add(center);
+
+   // Rim spokes
+   for(let i=0;i<5;i++){
+    const spoke=new THREE.Mesh(
+     new THREE.BoxGeometry(.055,.43,.055),
+     chrome
+    );
+    spoke.rotation.z=i*Math.PI/5;
+    spoke.position.x=x*.17;
+    wheel.add(spoke);
+   }
+
+   car.add(wheel);
+   wheels.push(wheel);
   }
  }
- const frontLight=mat(0xfff0c5,.25);
- box(.45,.2,.08,frontLight,-.8,.85,2.36);
- box(.45,.2,.08,frontLight,.8,.85,2.36);
+
+ // Undercarriage
+ part(1.8,.18,3.5,black,0,.48,0);
+
+ // Rear exhaust details
+ for(const side of [-1,1]){
+  const exhaust=new THREE.Mesh(
+   new THREE.CylinderGeometry(.09,.09,.18,12),
+   chrome
+  );
+  exhaust.rotation.x=Math.PI/2;
+  exhaust.position.set(side*.65,.62,-2.5);
+  car.add(exhaust);
+ }
+
+ car.userData.wheels=wheels;
+ car.userData.paint=paint;
+
  return car;
 }
+
 const car=makeCar();
 car.position.set(8,0,16);
 scene.add(car);
@@ -477,6 +599,11 @@ function move(dt){
   if(!blocked(nx,nz,2)){car.position.x=nx;car.position.z=nz;}
   else speed=0;
   player.position.copy(car.position);
+  if(car.userData.wheels){
+ car.userData.wheels.forEach(wheel=>{
+  wheel.rotation.x-=speed*dt/0.48;
+ });
+}
   document.getElementById("speed").textContent=Math.round(Math.abs(speed)*3.6);
   document.getElementById("vehiclelabel").textContent="KM/H";
  }else{
@@ -546,9 +673,23 @@ function teleportToCar(){
  closePanel();notify("Your car is nearby.");
 }
 function changeCarColor(){
- const colors=[0x2474c8,0xc43b3b,0xeeeeee,0x202020,0x35a56b,0xd9a52d];
- car.children[0].material=mat(colors[Math.floor(Math.random()*colors.length)],.3,.55);
- notify("Vehicle appearance updated.");
+ const colors=[
+  0x2474c8,
+  0xc43b3b,
+  0xeeeeee,
+  0x202020,
+  0x35a56b,
+  0xd9a52d,
+  0x8c55bb
+ ];
+
+ const color=colors[Math.floor(Math.random()*colors.length)];
+
+ if(car.userData.paint){
+  car.userData.paint.color.setHex(color);
+ }
+
+ notify("Vehicle paint updated!");
 }
 function setSensitivity(v){sensitivity=Number(v);}
 function setQuality(v){
