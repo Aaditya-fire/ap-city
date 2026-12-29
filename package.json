@@ -1,0 +1,12 @@
+{
+  "name": "ap-city",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AP City - Open World Experience",
+  "scripts": {
+    "start": "npx http-server . -p 3000"
+  },
+  "dependencies": {
+    "@vercel/analytics": "^1.4.1"
+  }
+}
